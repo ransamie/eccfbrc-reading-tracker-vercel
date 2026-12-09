@@ -1078,15 +1078,21 @@ ${pendingText}
                 title="Download Official Team PDF Report"
                 className="tracker-btn-icon"
                 style={{ 
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                   background: 'rgba(16, 185, 129, 0.15)',
                   color: 'var(--success)',
                   border: '1px solid rgba(16, 185, 129, 0.4)',
                   width: 'auto',
+                  height: 'auto',
+                  minWidth: 'auto',
                   padding: '0.5rem 0.9rem',
                   gap: '0.45rem',
                   borderRadius: '0.55rem',
                   fontSize: '0.84rem',
                   fontWeight: 600,
+                  whiteSpace: 'nowrap',
                   cursor: pdfGenerating ? 'not-allowed' : 'pointer'
                 }}
               >
