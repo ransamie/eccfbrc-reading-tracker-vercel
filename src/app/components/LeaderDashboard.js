@@ -511,11 +511,13 @@ export default function LeaderDashboard({ team, onLogout }) {
     const numEvicted = allMembers.filter(m => String(m?.Status || '').trim().toLowerCase() === 'evicted').length;
 
     const daysPerRound = 10;
+    const totalDays = parseInt(useData.settings?.Total_Days || 0, 10);
     const currentRound = Math.floor(((currentDayNum || 1) - 1) / daysPerRound) + 1;
     const evictionThreshold = parseInt(useData.settings?.Eviction_Threshold || 5, 10);
     const currentRoundStart = Math.floor(((currentDayNum || 1) - 1) / daysPerRound) * daysPerRound + 1;
     const currentRoundEnd = currentRoundStart + daysPerRound - 1;
     const evictionTargetDay = currentRoundStart + evictionThreshold - 1;
+    const noNextRound = totalDays > 0 && (currentDayNum || 1) >= totalDays;
     
     // Previous rounds formatting
     let previousRoundsStr = "";
@@ -610,7 +612,7 @@ export default function LeaderDashboard({ team, onLogout }) {
     let evictionSection = "";
     if (showEvictionList) {
        const evictStr = evictionList.length ? evictionList.join('\\n') : "- None 🎉";
-       evictionSection = `\\n\\n*Eviction List 🚨🚨🚨*\\n_(Members who have not completed Day ${evictionTargetDay}. Eviction takes effect next round!)_\\n${evictStr}`;
+       evictionSection = `\\n\\n*Eviction List 🚨🚨🚨*\\n_(Members who have not completed Day ${evictionTargetDay}. ${noNextRound ? 'Challenge complete — no next round.' : 'Eviction takes effect next round!'})_\\n${evictStr}`;
     }
 
     const challengeHeader = String(useData.settings?.Challenge_Name || "ECCF BIBLE READING CHALLENGE").toUpperCase();
