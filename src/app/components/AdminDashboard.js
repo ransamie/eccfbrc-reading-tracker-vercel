@@ -808,6 +808,15 @@ export default function AdminDashboard({ onLogout }) {
             <Trophy size={15} /> <span className="desktop-only">Quiz Hub</span>
           </a>
 
+          {/* Direct Link to Schedule Studio */}
+          <a
+            href="/schedules"
+            title="Open Schedule Studio"
+            className="tracker-btn-quiz tracker-btn-quiz-hub"
+          >
+            <CalendarDays size={15} /> <span className="desktop-only">Schedule Studio</span>
+          </a>
+
           {/* Refresh Database */}
           <button 
             onClick={() => loadData(true)} 
