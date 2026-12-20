@@ -15,7 +15,9 @@ export const FIELD_TYPES = [
 ];
 
 export const CHOICE_TYPES = new Set(["select", "radio", "checkboxes"]);
-export const CORE_FIELD_IDS = ["name", "email", "phone"];
+export const CORE_FIELD_IDS = ["first_name", "last_name", "email", "phone"];
+const LOCKED_CORE_IDS = ["first_name", "last_name", "email"];
+const LEGACY_NAME_ID = "name";
 
 export const DEFAULT_FORM_SCHEMA = {
   edition: "📖 New Reading Edition",
@@ -23,7 +25,8 @@ export const DEFAULT_FORM_SCHEMA = {
   description: "Fill this in once and you'll get a welcome email with everything you need.",
   submitLabel: "Register",
   fields: [
-    { id: "name", core: "name", type: "text", label: "Full name", placeholder: "e.g. Joy Idanesi", required: true, enabled: true, locked: true, options: [] },
+    { id: "first_name", core: "first_name", type: "text", label: "First name", placeholder: "e.g. Joy", required: true, enabled: true, locked: true, options: [] },
+    { id: "last_name", core: "last_name", type: "text", label: "Last name", placeholder: "e.g. Idanesi", required: true, enabled: true, locked: true, options: [] },
     { id: "email", core: "email", type: "email", label: "Email address", placeholder: "you@example.com", required: true, enabled: true, locked: true, options: [] },
     { id: "phone", core: "phone", type: "tel", label: "WhatsApp number", placeholder: "e.g. 0803 123 4567", required: false, enabled: true, locked: false, options: [] },
   ],
@@ -45,7 +48,7 @@ export function normalizeField(field, index = 0) {
     : [];
   return {
     id,
-    core: CORE_FIELD_IDS.includes(field.core) ? field.core : undefined,
+    core: CORE_FIELD_IDS.includes(field.core) ? field.core : field.core === LEGACY_NAME_ID ? LEGACY_NAME_ID : undefined,
     type,
     label: clean(field.label, 120) || `Question ${index + 1}`,
     placeholder: clean(field.placeholder, 160),
@@ -58,32 +61,101 @@ export function normalizeField(field, index = 0) {
   };
 }
 
-export function normalizeSchema(raw) {
-  const base = raw && typeof raw === "object" ? raw : {};
-  const incoming = Array.isArray(base.fields) && base.fields.length ? base.fields : DEFAULT_FORM_SCHEMA.fields;
-  const fields = incoming.map(normalizeField).filter(Boolean);
+function defaultCoreField(coreId) {
+  const field = DEFAULT_FORM_SCHEMA.fields.find(item => item.core === coreId);
+  return { ...field, options: [] };
+}
 
-  // Name and email are what dedupe and email delivery rely on - always present.
-  for (const coreId of ["name", "email"]) {
-    const existing = fields.find(f => f.core === coreId || f.id === coreId);
-    if (existing) {
-      existing.id = coreId;
-      existing.core = coreId;
-      existing.enabled = true;
-      existing.required = true;
-      existing.locked = true;
-    } else {
-      fields.unshift({ ...DEFAULT_FORM_SCHEMA.fields.find(f => f.core === coreId) });
-    }
+// Older saved schemas collected a single "Full name". Upgrade that field to
+// separate locked First name / Last name questions in the same position.
+function expandLegacyNameField(fields) {
+  const hasSplitNames = fields.some(
+    field => field.core === "first_name" || field.core === "last_name" || field.id === "first_name" || field.id === "last_name"
+  );
+  // Schemas saved by the old builder always carry core "name"; an id-only
+  // "name" question is treated as legacy only when no split fields exist yet.
+  const isLegacyName = field =>
+    field.core === LEGACY_NAME_ID || (!hasSplitNames && !field.core && field.id === LEGACY_NAME_ID);
+  const hasLegacyName = fields.some(isLegacyName);
+  if (!hasLegacyName) return fields;
+  if (hasSplitNames) {
+    return fields.filter(field => !isLegacyName(field));
   }
 
+  const expanded = [];
+  let replaced = false;
+  for (const field of fields) {
+    if (isLegacyName(field)) {
+      if (!replaced) {
+        expanded.push(defaultCoreField("first_name"), defaultCoreField("last_name"));
+        replaced = true;
+      }
+      continue;
+    }
+    expanded.push(field);
+  }
+  return expanded;
+}
+
+function ensureCoreFields(fields) {
+  for (const coreId of LOCKED_CORE_IDS) {
+    const fallback = DEFAULT_FORM_SCHEMA.fields.find(item => item.core === coreId);
+    const index = fields.findIndex(field => field.core === coreId || field.id === coreId);
+    if (index >= 0) {
+      const field = fields[index];
+      field.id = coreId;
+      field.core = coreId;
+      field.type = fallback.type;
+      field.enabled = true;
+      field.required = true;
+      field.locked = true;
+      field.allowOther = false;
+      field.options = [];
+      fields.forEach((other, i) => {
+        if (i !== index && other.core === coreId) other.core = undefined;
+      });
+      continue;
+    }
+
+    const created = defaultCoreField(coreId);
+    let insertAt = 0;
+    if (coreId === "last_name") {
+      const firstIndex = fields.findIndex(field => field.core === "first_name");
+      insertAt = firstIndex >= 0 ? firstIndex + 1 : 0;
+    } else if (coreId === "email") {
+      const anchor = Math.max(
+        fields.findIndex(field => field.core === "first_name"),
+        fields.findIndex(field => field.core === "last_name")
+      );
+      insertAt = anchor >= 0 ? anchor + 1 : 0;
+    }
+    fields.splice(insertAt, 0, created);
+  }
+  return fields;
+}
+
+function dedupeFieldIds(fields) {
   const seen = new Set();
   fields.forEach((field, i) => {
     let id = field.id;
-    if (seen.has(id)) id = `${id}_${i}`;
+    if (seen.has(id)) {
+      let n = i + 1;
+      let candidate = `${id}_${n}`;
+      while (seen.has(candidate)) candidate = `${id}_${++n}`;
+      id = candidate;
+    }
     seen.add(id);
     field.id = id;
   });
+}
+
+export function normalizeSchema(raw) {
+  const base = raw && typeof raw === "object" ? raw : {};
+  const incoming = Array.isArray(base.fields) && base.fields.length ? base.fields : DEFAULT_FORM_SCHEMA.fields;
+  let fields = incoming.map(normalizeField).filter(Boolean);
+  fields = expandLegacyNameField(fields);
+  fields = ensureCoreFields(fields);
+  dedupeFieldIds(fields);
 
   const edition = base.edition === undefined || base.edition === null
     ? DEFAULT_FORM_SCHEMA.edition
@@ -96,6 +168,15 @@ export function normalizeSchema(raw) {
     submitLabel: clean(base.submitLabel, 40) || DEFAULT_FORM_SCHEMA.submitLabel,
     fields,
   };
+}
+
+// First and last names are collected separately; all existing consumers
+// (sheet Name column, emails, admin tables) still receive one full name.
+export function composeFullName(values = {}) {
+  const first = clean(values.first_name, 200);
+  const last = clean(values.last_name, 200);
+  const combined = [first, last].filter(Boolean).join(" ");
+  return combined || clean(values.name, 200);
 }
 
 export function makeFieldId(label, existingFields = []) {

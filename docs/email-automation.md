@@ -12,8 +12,8 @@ tracking for the ECCF Bible Reading Club.
 
 ## What the feature does
 
-- **`/register`** is the public registration form (name, email, optional
-  WhatsApp number).
+- **`/register`** is the public registration form (first name, last name, email
+  and optional WhatsApp number).
 - Each registration is saved as a row in the **Registrations** tab of the
   club's Google Sheet.
 - A **welcome email** is sent automatically through the club's Google Apps
@@ -68,7 +68,7 @@ tab or the columns: the app reads and writes them by header name.
 | --- | --- |
 | `Registration_ID` | Internal id (for example `reg_lx2...`). Tracking links carry this id - do not edit it. |
 | `Timestamp` | When the person registered (ISO date/time). |
-| `Name` | Full name from the form. |
+| `Name` | Full name, built from the registrant's first and last names. |
 | `Email` | Lower-cased email address. |
 | `Phone` | WhatsApp number, normalised (Nigerian numbers become `234...`). |
 | `Team` | Team assigned when the registrant is imported into a new edition from the launch wizard (or typed in manually). The admin page shows "Unassigned" when blank. |
@@ -81,7 +81,7 @@ tab or the columns: the app reads and writes them by header name.
 | `Open_Count` | Number of recorded pixel loads (not unique readers). |
 | `Unsubscribed` | `TRUE` skips this person for all sends. Set it manually when someone asks to stop. |
 | `Notes` | Free text; web registrations store the source (`web`) here. |
-| `Form_Data` | JSON of answers to the admin-configured extra questions, keyed by field id. |
+| `Form_Data` | JSON of answers to the admin-configured extra questions, keyed by field id. The core first and last name answers are joined into `Name`; email and phone have their own columns. |
 
 ### Customising the registration form
 
@@ -100,11 +100,15 @@ The form is not hard-coded. **Registrations & Email** is split into three tabs:
 - set optional description and placeholder text per question;
 - mark questions as required or hidden with the switches on each card.
 
-`Full name` and `Email address` are locked on: deduplication and welcome emails
-depend on them. The definition is stored in the **Registration_Form** tab, and
-`/register` renders it live. A **Preview** button opens the public form, and
-**Save form** publishes changes. The **Emails** tab holds the templates and send
-buttons; the **Registrants** tab holds the summary and registrant table.
+`First name`, `Last name` and `Email address` are locked on: the app joins the
+two names into the full `Name` used by the sheet, admin tables, the launch
+wizard and emails, and deduplication and welcome emails depend on them. Older
+saved forms that asked for a single `Full name` are upgraded to separate first
+and last name questions automatically when read. The definition is stored in
+the **Registration_Form** tab, and `/register` renders it live. A **Preview**
+button opens the public form, and **Save form** publishes changes. The
+**Emails** tab holds the templates and send buttons; the **Registrants** tab
+holds the summary and registrant table.
 
 `/register` uses a light, Google Forms-inspired layout with an ECCF header,
 edition pill and footer so it feels familiar without being a clone.
@@ -250,7 +254,7 @@ Keep all of these out of git. `.env.local` is for your machine only.
 ## Testing the setup
 
 1. Open `/register` on the deployed site.
-2. Submit your own name and a real email address you can check.
+2. Submit your own first name, last name and a real email address you can check.
 3. You should see a success card. If it says the welcome email could not be
    sent, the registration is still saved - the leader can send it later.
 4. Open the Google Sheet **Registrations** tab. The new row should have

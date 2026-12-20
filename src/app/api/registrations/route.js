@@ -11,7 +11,7 @@ import {
   updateRegistration,
 } from "@/lib/registrations/sheets";
 import { getEmailTemplates, getFormSchema } from "@/lib/registrations/forms";
-import { validateValues } from "@/lib/registrations/formSchema";
+import { composeFullName, validateValues } from "@/lib/registrations/formSchema";
 import { sendRegistrationEmail } from "@/lib/registrations/send";
 
 export const runtime = "nodejs";
@@ -60,25 +60,37 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const schema = await getFormSchema();
-    const values = body.values && typeof body.values === "object"
-      ? body.values
-      : { name: body.name, email: body.email, phone: body.phone };
+    let values;
+    if (body.values && typeof body.values === "object") {
+      values = body.values;
+    } else {
+      const first = body.first_name ?? body.firstName;
+      const last = body.last_name ?? body.lastName;
+      if (first == null && last == null && body.name) {
+        const parts = String(body.name).trim().split(/\s+/).filter(Boolean);
+        values = { first_name: parts.shift() || "", last_name: parts.join(" "), email: body.email, phone: body.phone };
+      } else {
+        values = { first_name: first, last_name: last, email: body.email, phone: body.phone };
+      }
+    }
 
     const checked = validateValues(schema, values);
     if (!checked.ok) {
       return NextResponse.json({ ok: false, error: checked.errors[0], errors: checked.errors }, { status: 400 });
     }
 
-    const name = String(checked.values.name || "").trim();
+    const name = composeFullName(checked.values);
     const email = normalizeEmail(checked.values.email);
     const phone = normalizePhone(checked.values.phone);
     const formData = { ...checked.values };
+    delete formData.first_name;
+    delete formData.last_name;
     delete formData.name;
     delete formData.email;
     delete formData.phone;
 
     if (!name || !email) {
-      return NextResponse.json({ ok: false, error: "Name and email are required." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "First name, last name and email are required." }, { status: 400 });
     }
 
     const existing = await findRegistration({ email, phone });

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
-import { resolveOtherValues } from "@/lib/registrations/formSchema";
+import { composeFullName, resolveOtherValues } from "@/lib/registrations/formSchema";
 import styles from "./register.module.css";
 
 const FOOTER_NOTE = "We only use these details for the reading challenge.";
@@ -63,6 +63,7 @@ export default function RegisterPage() {
   const edition = schema?.edition || "";
   const fields = schema?.fields?.filter(f => f.enabled) || [];
   const emailValue = values.email || "";
+  const displayName = result?.name || composeFullName(values);
   const title = schema?.title || "Join the Reading Challenge";
   const description = schema?.description || "Fill this in once and you'll get a welcome email with everything you need.";
 
@@ -88,10 +89,10 @@ export default function RegisterPage() {
               </h2>
               <p className={styles.successText}>
                 {result?.alreadyRegistered
-                  ? `We already have a registration for ${result?.name || values.name}. You're all set.`
+                  ? `We already have a registration for ${displayName}. You're all set.`
                   : result?.welcomeEmailSent
-                    ? `Welcome aboard, ${result?.name || values.name}. A welcome email is on its way to ${emailValue}.`
-                    : `Welcome aboard, ${result?.name || values.name}. Your registration is saved; your team leader will reach out with the next steps.`}
+                    ? `Welcome aboard, ${displayName}. A welcome email is on its way to ${emailValue}.`
+                    : `Welcome aboard, ${displayName}. Your registration is saved; your team leader will reach out with the next steps.`}
               </p>
               <p className={styles.successNote}>
                 <CheckCircle2 size={14} /> You can close this page now.
@@ -372,6 +373,13 @@ function FieldInput({ field, values, setValue }) {
     );
   }
 
+  const autoComplete =
+    field.id === "first_name" ? "given-name"
+      : field.id === "last_name" ? "family-name"
+        : field.type === "email" ? "email"
+          : field.type === "tel" ? "tel"
+            : undefined;
+
   return (
     <div className={`${styles.card} ${styles.questionCard}`}>
       <label htmlFor={id} className={styles.fieldLabel}>
@@ -384,6 +392,7 @@ function FieldInput({ field, values, setValue }) {
         className={styles.input}
         type={field.type}
         inputMode={field.type === "tel" ? "tel" : field.type === "number" ? "numeric" : undefined}
+        autoComplete={autoComplete}
         placeholder={field.placeholder || "Your answer"}
         value={value || ""}
         onChange={e => setValue(field.id, e.target.value)}
