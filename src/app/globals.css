@@ -1669,6 +1669,176 @@ select option {
   height: 0;
 }
 
+/* Wizard: import from web registrations */
+.wizard-source-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  margin-bottom: 1.25rem;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 0.65rem;
+}
+
+.wizard-source-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: none;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--text-secondary);
+  padding: 0.5rem 0.9rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.wizard-source-tab:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.wizard-source-tab.active {
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.wizard-reg-panel {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-light);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.wizard-reg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.wizard-reg-toolbar .input-field {
+  flex: 1 1 220px;
+  margin: 0;
+}
+
+.wizard-reg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.wizard-reg-list {
+  max-height: 320px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding-right: 0.25rem;
+}
+
+.wizard-reg-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.025);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.wizard-reg-row:hover {
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.wizard-reg-row.disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.wizard-reg-row > input[type="checkbox"] {
+  flex-shrink: 0;
+}
+
+.wizard-reg-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.wizard-reg-name {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wizard-reg-meta {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wizard-reg-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: flex-end;
+}
+
+.wizard-reg-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 9999px;
+  background: rgba(56, 189, 248, 0.12);
+  color: #7DD3FC;
+  white-space: nowrap;
+}
+
+.wizard-reg-badge.ok {
+  background: rgba(16, 185, 129, 0.12);
+  color: #6EE7B7;
+}
+
+.wizard-reg-badge.warn {
+  background: rgba(239, 68, 68, 0.12);
+  color: #FCA5A5;
+}
+
+.wizard-reg-empty {
+  padding: 1.25rem 0.75rem;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 560px) {
+  .wizard-reg-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wizard-reg-actions {
+    width: 100%;
+  }
+  .wizard-reg-row {
+    flex-wrap: wrap;
+  }
+  .wizard-reg-badges {
+    width: 100%;
+    justify-content: flex-start;
+    padding-left: 1.85rem;
+  }
+}
+
 .tracker-tab-pill {
   flex: 1 1 0;
   display: inline-flex;

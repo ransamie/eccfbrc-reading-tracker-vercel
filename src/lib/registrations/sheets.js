@@ -170,6 +170,33 @@ export async function recordOpen(id) {
   return true;
 }
 
+// Tags registrations with the team they were placed in when a new reading is
+// launched, so they are not offered for import into the next edition again.
+// assignments: [{ id, team }]
+export async function assignRegistrations(assignments = []) {
+  const wanted = new Map(
+    assignments
+      .filter(a => a && a.id)
+      .map(a => [String(a.id), String(a.team || "")])
+  );
+  if (!wanted.size) return 0;
+
+  const sheet = await getRegistrationsSheet();
+  const rows = await sheet.getRows();
+  let updated = 0;
+  for (const row of rows) {
+    const id = row.get("Registration_ID");
+    if (!wanted.has(id)) continue;
+    const team = wanted.get(id);
+    if (row.get("Team") !== team) {
+      row.set("Team", team);
+      await row.save();
+      updated += 1;
+    }
+  }
+  return updated;
+}
+
 // Reads only Global_Settings \u2014 cheap enough to call from public routes.
 export async function getPublicSettings() {
   const db = await getDatabase();

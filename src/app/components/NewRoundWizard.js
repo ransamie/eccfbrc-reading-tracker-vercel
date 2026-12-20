@@ -1,12 +1,12 @@
 "use client";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import * as XLSX from "xlsx";
 import { 
   Layers, Play, UploadCloud, CheckCircle2, AlertCircle, AlertTriangle, 
   RefreshCw, FileDown, Copy, Check, MessageSquare, KeyRound, 
   Users, ChevronRight, ChevronLeft, Calendar, Clock, ShieldCheck, 
   Sliders, ArrowRight, ExternalLink, Sparkles, UserPlus, Info, Trash2,
-  Plus, Minus, Lock
+  Plus, Minus, Lock, X
 } from "lucide-react";
 import { formatTeamName } from "@/lib/teamUtils";
 
@@ -67,7 +67,15 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
     mode: "fresh"
   });
 
-  // STEP 2: Upload & Grouping
+  // STEP 2: Import & Grouping
+  const [memberSource, setMemberSource] = useState("registrations"); // "registrations" | "spreadsheet"
+  const [registrations, setRegistrations] = useState([]);
+  const [registrationsLoading, setRegistrationsLoading] = useState(false);
+  const [registrationsError, setRegistrationsError] = useState("");
+  const [registrationsFetched, setRegistrationsFetched] = useState(false);
+  const [selectedRegIds, setSelectedRegIds] = useState(() => new Set());
+  const [regSearch, setRegSearch] = useState("");
+
   const [fileName, setFileName] = useState("");
   const [rawHeaders, setRawHeaders] = useState([]);
   const [rawRows, setRawRows] = useState([]);
@@ -83,6 +91,46 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
   const [roundPrefix, setRoundPrefix] = useState("");
   const [groupedTeams, setGroupedTeams] = useState([]);
   const [previewTeamIdx, setPreviewTeamIdx] = useState(0);
+
+  // Pull web registrations once so the admin can launch straight from them.
+  const loadRegistrations = useCallback(async (autoSelect = false) => {
+    setRegistrationsLoading(true);
+    setRegistrationsError("");
+    try {
+      const res = await fetch("/api/registrations", { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error || "Could not load registrations.");
+      const list = Array.isArray(json.registrations) ? json.registrations : [];
+      setRegistrations(list);
+      setSelectedRegIds(prev => {
+        if (!autoSelect) {
+          // Refresh: keep the admin's choices, dropping people who no longer exist.
+          if (prev.size === 0) return prev;
+          const available = new Set(list.map(r => r.id));
+          const next = new Set([...prev].filter(id => available.has(id)));
+          return next.size === prev.size ? prev : next;
+        }
+        // Initial load: pre-select everyone ready to be placed in a team.
+        const next = new Set();
+        list.forEach(r => {
+          const phoneOk = Boolean(normalizePhone(r.phone));
+          const alreadyPlaced = Boolean(String(r.team || "").trim());
+          const inactive = String(r.status || "").toLowerCase() === "inactive";
+          if (phoneOk && !alreadyPlaced && !inactive) next.add(r.id);
+        });
+        return next;
+      });
+    } catch (e) {
+      setRegistrationsError(e.message || "Could not load registrations.");
+    } finally {
+      setRegistrationsLoading(false);
+      setRegistrationsFetched(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadRegistrations(true);
+  }, [loadRegistrations]);
 
   // STEP 5: Launch state
   const [launching, setLaunching] = useState(false);
@@ -181,7 +229,7 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
   // -------------------------------------------------------------
   // Grouping Engine
   // -------------------------------------------------------------
-  const cleanValidMembers = useMemo(() => {
+  const spreadsheetMembers = useMemo(() => {
     if (!rawRows.length || !selectedPhoneCol) return [];
     const seen = new Set();
     const valid = [];
@@ -214,6 +262,31 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
 
     return valid;
   }, [rawRows, selectedPhoneCol, nameFormatMode, selectedNameCol, selectedFirstNameCol, selectedSurnameCol, selectedOtherNameCol, selectedStatusCol]);
+
+  const registrationMembers = useMemo(() => {
+    if (memberSource !== "registrations") return [];
+    const seen = new Set();
+    const valid = [];
+    registrations.forEach(reg => {
+      if (!selectedRegIds.has(reg.id)) return;
+      const phoneClean = normalizePhone(reg.phone);
+      if (!phoneClean || seen.has(phoneClean)) return;
+      seen.add(phoneClean);
+      valid.push({
+        name: String(reg.name || "").trim() || "Participant",
+        phoneRaw: String(reg.phone || ""),
+        phoneClean,
+        waLink: `https://wa.me/${phoneClean}`,
+        email: reg.email || "",
+        status: String(reg.status || "Active").trim() || "Active",
+        registrationId: reg.id,
+        originalRow: { id: reg.id, email: reg.email || "" }
+      });
+    });
+    return valid;
+  }, [memberSource, registrations, selectedRegIds]);
+
+  const cleanValidMembers = memberSource === "registrations" ? registrationMembers : spreadsheetMembers;
 
   const executeGrouping = () => {
     if (!cleanValidMembers.length) return;
@@ -260,8 +333,39 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
   useEffect(() => {
     if (cleanValidMembers.length > 0) {
       executeGrouping();
+    } else {
+      setGroupedTeams(prev => (prev.length ? [] : prev));
     }
   }, [cleanValidMembers, numTeams, teamNamePrefix]);
+
+  // Registration picker helpers
+  const isRegistrantImportable = (reg) =>
+    Boolean(normalizePhone(reg.phone)) && String(reg.status || "").toLowerCase() !== "inactive";
+
+  const toggleRegistration = (id) => {
+    setSelectedRegIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const selectAllEligibleRegistrations = () => {
+    setSelectedRegIds(new Set(
+      registrations.filter(r => isRegistrantImportable(r) && !String(r.team || "").trim()).map(r => r.id)
+    ));
+  };
+
+  const clearRegistrationsSelection = () => setSelectedRegIds(new Set());
+
+  const filteredRegistrations = useMemo(() => {
+    const q = regSearch.trim().toLowerCase();
+    if (!q) return registrations;
+    return registrations.filter(r =>
+      [r.name, r.email, r.phone, r.team].some(value => String(value || "").toLowerCase().includes(q))
+    );
+  }, [registrations, regSearch]);
 
   const updateTeamName = (teamIdx, newName) => {
     setGroupedTeams(prev => {
@@ -373,7 +477,11 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
         id: "roster_count",
         label: "Participant Allocation",
         ok: cleanValidMembers.length > 0 && groupedTeams.length > 0,
-        detail: cleanValidMembers.length > 0 ? `${cleanValidMembers.length} members distributed into ${groupedTeams.length} teams` : "No spreadsheet uploaded",
+        detail: cleanValidMembers.length > 0
+          ? `${cleanValidMembers.length} members distributed into ${groupedTeams.length} teams`
+          : memberSource === "registrations"
+            ? "No registrations selected yet"
+            : "No spreadsheet uploaded",
         stepTarget: 2
       },
       {
@@ -405,7 +513,7 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
 
     const isAllOk = checks.every(c => c.ok);
     return { checks, isAllOk };
-  }, [settings, cleanValidMembers, groupedTeams]);
+  }, [settings, cleanValidMembers, groupedTeams, memberSource]);
 
   // -------------------------------------------------------------
   // Step 5: Launch & Database Sync
@@ -426,6 +534,7 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
 
     try {
       const allMembersPayload = [];
+      const importedRegistrations = [];
       groupedTeams.forEach(t => {
         t.members.forEach(m => {
           allMembersPayload.push({
@@ -435,6 +544,9 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
             System_ID: m.systemId,
             Status: "Active"
           });
+          if (m.registrationId) {
+            importedRegistrations.push({ id: m.registrationId, team: t.teamName });
+          }
         });
       });
 
@@ -489,7 +601,8 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
           },
           members: allMembersPayload,
           credentials: credentialsPayload,
-          leaders: leadersTrackerPayload
+          leaders: leadersTrackerPayload,
+          registrations: importedRegistrations
         }
       };
 
@@ -626,7 +739,7 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
         <div className="wizard-stepper-bar no-scrollbar" style={{ paddingBottom: "0.5rem" }}>
           {[
             { s: 1, label: "1. Edition Details", icon: <Sliders size={14} /> },
-            { s: 2, label: "2. Upload & Group", icon: <UploadCloud size={14} /> },
+            { s: 2, label: "2. Import & Group", icon: <UploadCloud size={14} /> },
             { s: 3, label: "3. Leaders & PINs", icon: <KeyRound size={14} /> },
             { s: 4, label: "4. Readiness Audit", icon: <ShieldCheck size={14} /> },
             { s: 5, label: "5. Launch & WhatsApp", icon: <MessageSquare size={14} /> }
@@ -795,23 +908,171 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
               className="btn-primary"
               style={{ display: "inline-flex", alignItems: "center", gap: "0.45rem", padding: "0.6rem 1.25rem" }}
             >
-              <span>Next: Upload & Group Members</span>
+              <span>Next: Import & Group Members</span>
               <ArrowRight size={15} />
             </button>
           </div>
         </div>
       )}
 
-      {/* STEP 2: SPREADSHEET UPLOAD & GROUPING */}
+      {/* STEP 2: IMPORT REGISTRANTS OR SPREADSHEET & GROUPING */}
       {step === 2 && (
         <div className="card" style={{ padding: "1.5rem" }}>
           <h3 style={{ fontSize: "1.15rem", fontWeight: "700", marginBottom: "0.4rem" }}>
-            Step 2: Upload Participant Spreadsheet & Configure Grouping
+            Step 2: Import Registrants &amp; Configure Grouping
           </h3>
-          <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "1.5rem" }}>
-            Upload your registration spreadsheet (.xlsx or .csv). The system will automatically sanitize phone numbers, eliminate duplicates, and distribute participants across teams.
+          <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "1.25rem" }}>
+            Pick the people who registered through the web form and distribute them across teams. Phone numbers are cleaned and duplicates are removed automatically — no spreadsheet needed.
           </p>
 
+          <div className="wizard-source-tabs" role="tablist" aria-label="Participant source">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={memberSource === "registrations"}
+              className={`wizard-source-tab ${memberSource === "registrations" ? "active" : ""}`}
+              onClick={() => setMemberSource("registrations")}
+            >
+              <Users size={15} />
+              <span>Registrations{registrationsFetched ? ` (${registrations.length})` : ""}</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={memberSource === "spreadsheet"}
+              className={`wizard-source-tab ${memberSource === "spreadsheet" ? "active" : ""}`}
+              onClick={() => setMemberSource("spreadsheet")}
+            >
+              <UploadCloud size={15} />
+              <span>Upload spreadsheet</span>
+            </button>
+          </div>
+
+          {memberSource === "registrations" ? (
+            <div className="wizard-reg-panel">
+              {registrationsLoading && !registrationsFetched ? (
+                <div className="wizard-reg-empty">
+                  <RefreshCw size={18} className="spin" style={{ verticalAlign: "middle", marginRight: "0.45rem" }} />
+                  Loading registrations from Google Sheets&hellip;
+                </div>
+              ) : registrationsError ? (
+                <div className="wizard-reg-empty">
+                  <AlertCircle size={18} color="#EF4444" style={{ verticalAlign: "middle", marginRight: "0.35rem" }} />
+                  {registrationsError}{" "}
+                  <button type="button" className="btn-secondary" style={{ marginLeft: "0.4rem" }} onClick={() => loadRegistrations(registrations.length === 0)}>
+                    Try again
+                  </button>
+                </div>
+              ) : registrations.length === 0 ? (
+                <div className="wizard-reg-empty">
+                  <UserPlus size={24} style={{ display: "block", margin: "0 auto 0.45rem auto", color: "#38BDF8" }} />
+                  No registrations yet. Share the <a href="/register" target="_blank" rel="noreferrer" style={{ color: "#7DD3FC" }}>/register</a> form, or upload a spreadsheet instead.
+                </div>
+              ) : (
+                <>
+                  <div className="wizard-reg-toolbar">
+                    <input
+                      type="text"
+                      className="input-field"
+                      placeholder="Search registrations by name, email or phone&hellip;"
+                      value={regSearch}
+                      onChange={e => setRegSearch(e.target.value)}
+                    />
+                    <div className="wizard-reg-actions">
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => loadRegistrations(false)}
+                        disabled={registrationsLoading}
+                        title="Reload from Google Sheets"
+                      >
+                        <RefreshCw size={14} className={registrationsLoading ? "spin" : ""} />
+                        <span>{registrationsLoading ? "Refreshing…" : "Refresh"}</span>
+                      </button>
+                      <button type="button" className="btn-secondary" onClick={selectAllEligibleRegistrations}>
+                        <CheckCircle2 size={14} />
+                        <span>Select all eligible</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={clearRegistrationsSelection}
+                        disabled={selectedRegIds.size === 0}
+                      >
+                        <X size={14} />
+                        <span>Clear</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.6rem" }}>
+                    <span style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
+                      <strong style={{ color: "#38BDF8" }}>{registrationMembers.length}</strong> selected &middot; {registrations.length} total
+                    </span>
+                    <a
+                      href="/admin/registrations"
+                      target="_blank"
+                      rel="noreferrer"
+                      style={{ fontSize: "0.78rem", color: "#7DD3FC", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}
+                    >
+                      Manage registrations <ExternalLink size={12} />
+                    </a>
+                  </div>
+
+                  <div className="wizard-reg-list">
+                    {filteredRegistrations.length === 0 ? (
+                      <div className="wizard-reg-empty">No registrations match &ldquo;{regSearch}&rdquo;.</div>
+                    ) : filteredRegistrations.map(reg => {
+                      const phoneClean = normalizePhone(reg.phone);
+                      const inactive = String(reg.status || "").toLowerCase() === "inactive";
+                      const canImport = Boolean(phoneClean) && !inactive;
+                      const checked = selectedRegIds.has(reg.id);
+                      const blockedReason = !phoneClean
+                        ? "Needs a valid WhatsApp number before it can be grouped"
+                        : inactive
+                          ? "This registration is marked inactive"
+                          : undefined;
+                      return (
+                        <label
+                          key={reg.id}
+                          className={`wizard-reg-row ${canImport ? "" : "disabled"}`}
+                          title={blockedReason}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={!canImport}
+                            onChange={() => toggleRegistration(reg.id)}
+                          />
+                          <div className="wizard-reg-info">
+                            <div className="wizard-reg-name">{reg.name || "Unnamed registrant"}</div>
+                            <div className="wizard-reg-meta">
+                              {phoneClean || "No WhatsApp number"} &middot; {reg.email || "No email"}
+                            </div>
+                          </div>
+                          <div className="wizard-reg-badges">
+                            {!phoneClean && <span className="wizard-reg-badge warn">Missing number</span>}
+                            {inactive && <span className="wizard-reg-badge warn">Inactive</span>}
+                            {reg.team ? (
+                              <span className="wizard-reg-badge">In {reg.team}</span>
+                            ) : canImport ? (
+                              <span className="wizard-reg-badge ok">Ready</span>
+                            ) : null}
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {registrations.some(r => !normalizePhone(r.phone) || String(r.status || "").toLowerCase() === "inactive") && (
+                    <p style={{ margin: "0.65rem 0 0 0", fontSize: "0.74rem", color: "var(--text-secondary)" }}>
+                      Registrations without a WhatsApp number or marked inactive are skipped. You can add them to a team manually from the dashboard after launch.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          ) : (
+            <>
           <div style={{
             border: "2px dashed var(--border)",
             borderRadius: "0.75rem",
@@ -970,7 +1231,7 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
                 </div>
 
                 {/* Live Sample Preview */}
-                {cleanValidMembers.length > 0 && (
+                {memberSource === "spreadsheet" && cleanValidMembers.length > 0 && (
                   <div style={{
                     marginTop: "0.85rem",
                     padding: "0.6rem 0.85rem",
@@ -989,7 +1250,13 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
                   </div>
                 )}
               </div>
+            </>
+          )}
+            </>
+          )}
 
+          {cleanValidMembers.length > 0 && (
+            <>
               <div style={{
                 display: "grid",
                 gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",

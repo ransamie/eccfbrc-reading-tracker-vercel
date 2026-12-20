@@ -71,7 +71,7 @@ tab or the columns: the app reads and writes them by header name.
 | `Name` | Full name from the form. |
 | `Email` | Lower-cased email address. |
 | `Phone` | WhatsApp number, normalised (Nigerian numbers become `234...`). |
-| `Team` | Optional team assignment. The admin page shows "Unassigned" when blank. |
+| `Team` | Team assigned when the registrant is imported into a new edition from the launch wizard (or typed in manually). The admin page shows "Unassigned" when blank. |
 | `Status` | `Active` for normal registrants. |
 | `Email_Status` | `Pending welcome`, `Welcome sent`, `Reminder sent`, or an error such as `Welcome failed: ...` / `Failed: ...`. |
 | `Welcome_Sent_At` | When the welcome email succeeded. |
@@ -264,9 +264,9 @@ have loaded. Treat them as a rough interest signal - see
 ### Export CSV
 
 Click **Export CSV** to download `registrations.csv` with name, email, phone,
-team, email status, welcome date, reminders, opens, first open date and
-registration date. It exports everyone loaded on the page (not just search
-results).
+team, email status, welcome date, reminders, opens, first open date,
+registration date and the extra form answers (JSON). It exports everyone loaded
+on the page (not just search results).
 
 ### Handle unsubscribes and teams
 
@@ -275,6 +275,30 @@ results).
   to reply "unsubscribe", so a human must update the sheet.)
 - To assign a team, type it into the `Team` column. The admin table shows it
   automatically.
+
+### Start a new reading from registrations
+
+The **New Edition** wizard no longer needs an Excel upload. Open
+**Start New Edition** from the dashboard menu (or **New Edition** on the
+Edition bar), set the edition details in Step 1, then in Step 2 choose the
+**Registrations** tab:
+
+- Everyone who registered through `/register` is listed. People without an
+  assigned team and with a valid WhatsApp number are selected automatically;
+  use the search box or checkboxes to adjust the list.
+- Registrants missing a WhatsApp number show a **Missing number** badge and
+  cannot be imported (the tracker needs a number for WhatsApp links).
+- Registrants already placed in a team show **In Team ...**; leave them
+  unchecked for a fresh edition.
+- Grouping, team count, leaders, PINs, the readiness audit and launch all work
+  exactly as before. On launch, each imported registration's `Team` column is
+  updated with the team it was placed in, so it is not imported again next
+  time.
+- Spreadsheet upload is still available as a fallback tab.
+
+As with any edition launch, pick **Start Fresh Edition** to archive and reset
+the live tracker, or **Append to Active Roster** to add the new teams to the
+current challenge.
 
 ---
 

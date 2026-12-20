@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getDatabase, fetchGlobalData, invalidateCache, archiveAndResetChallenge, getActiveTrackerSheet, getActiveLeadersSheet } from '@/lib/googleSheets';
+import { assignRegistrations } from '@/lib/registrations/sheets';
 import { formatTeamName, toTitleCase } from '@/lib/teamUtils';
 
 export const dynamic = 'force-dynamic';
@@ -657,7 +658,7 @@ export async function POST(request) {
     }
 
     if (action === 'admin_launch_new_round') {
-      const { mode, settings: newSettings, members, credentials, leaders } = payload;
+      const { mode, settings: newSettings, members, credentials, leaders, registrations } = payload;
 
       // 1. If fresh mode, archive current challenge and reset sheets
       if (mode === 'fresh') {
@@ -768,8 +769,24 @@ export async function POST(request) {
         await leadersSheet.addRows(sanitizedLeaders);
       }
 
+      // 6. Tag imported web registrations with their new team so they are not
+      // offered for import again when starting the next edition.
+      let registrationsUpdated = 0;
+      if (Array.isArray(registrations) && registrations.length > 0) {
+        try {
+          registrationsUpdated = await assignRegistrations(registrations);
+        } catch (regErr) {
+          console.warn('Could not tag imported registrations:', regErr);
+        }
+      }
+
       invalidateCache();
-      return NextResponse.json({ success: true, memberCount: members.length, teamCount: credentials.length });
+      return NextResponse.json({
+        success: true,
+        memberCount: members.length,
+        teamCount: credentials.length,
+        registrationsUpdated
+      });
     }
 
     if (action === 'admin_sync_member_names') {
