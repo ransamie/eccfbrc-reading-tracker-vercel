@@ -803,7 +803,7 @@ export default function AdminDashboard({ onLogout }) {
           <a
             href="/admin/quiz"
             title="Open Quiz Control Center"
-            className="tracker-btn-quiz tracker-btn-quiz-hub"
+            className="tracker-btn-quiz tracker-btn-quiz-hub desktop-only"
           >
             <Trophy size={15} /> <span className="desktop-only">Quiz Hub</span>
           </a>
@@ -812,7 +812,7 @@ export default function AdminDashboard({ onLogout }) {
           <a
             href="/schedules"
             title="Open Schedule Studio"
-            className="tracker-btn-quiz tracker-btn-quiz-hub"
+            className="tracker-btn-quiz tracker-btn-quiz-hub desktop-only"
           >
             <CalendarDays size={15} /> <span className="desktop-only">Schedule Studio</span>
           </a>
@@ -845,6 +845,19 @@ export default function AdminDashboard({ onLogout }) {
                 <div className="tracker-menu-backdrop mobile-only" onClick={() => setShowToolsMenu(false)} />
                 <div className="tracker-dropdown-menu">
                   <div className="tracker-sheet-handle mobile-only" />
+
+                  <div className="mobile-only">
+                    <div className="tracker-dropdown-header">Reading Tools</div>
+                    <a href="/admin/quiz" className="tracker-dropdown-item">
+                      <Trophy size={15} style={{ color: '#38BDF8' }} />
+                      <span>Quiz Hub</span>
+                    </a>
+                    <a href="/schedules" className="tracker-dropdown-item">
+                      <CalendarDays size={15} style={{ color: '#38BDF8' }} />
+                      <span>Schedule Studio</span>
+                    </a>
+                    <div className="tracker-dropdown-divider" />
+                  </div>
 
                   <div className="tracker-dropdown-header">Guides & Walkthroughs</div>
                   
