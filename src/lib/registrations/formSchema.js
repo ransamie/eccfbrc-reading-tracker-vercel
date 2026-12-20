@@ -2,15 +2,15 @@
 // Registrations & Email screen and /register renders whatever is configured.
 
 export const FIELD_TYPES = [
-  { id: "text", label: "Short text" },
+  { id: "text", label: "Short answer" },
+  { id: "textarea", label: "Paragraph" },
+  { id: "radio", label: "Multiple choice" },
+  { id: "checkboxes", label: "Checkboxes" },
+  { id: "select", label: "Dropdown" },
   { id: "email", label: "Email" },
   { id: "tel", label: "Phone number" },
   { id: "number", label: "Number" },
   { id: "date", label: "Date" },
-  { id: "select", label: "Dropdown" },
-  { id: "radio", label: "Multiple choice" },
-  { id: "checkboxes", label: "Checkboxes" },
-  { id: "textarea", label: "Long text" },
   { id: "checkbox", label: "Single checkbox" },
 ];
 

@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, ChevronDown, Loader2, Mail } from "lucide-react";
+import { AlertCircle, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
 import { resolveOtherValues } from "@/lib/registrations/formSchema";
 import styles from "./register.module.css";
+
+const FOOTER_NOTE = "We only use these details for the reading challenge.";
 
 export default function RegisterPage() {
   const [schema, setSchema] = useState(null);
@@ -66,30 +68,23 @@ export default function RegisterPage() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.shell}>
-        <div className={styles.surface}>
-          <header className={styles.header}>
-            <div className={styles.headerTop}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="ECCF" className={styles.logo} />
-              {edition ? <span className={styles.edition}>{edition}</span> : null}
-            </div>
-            <h1 className={styles.title}>{title}</h1>
-            <p className={styles.description}>{description}</p>
-            {status !== "done" && schema ? (
-              <p className={styles.requiredHint}>
-                <span>*</span> Required
-              </p>
-            ) : null}
-          </header>
+      <main className={styles.shell}>
+        <FormHeader
+          title={title}
+          description={description}
+          edition={edition}
+          showRequired={status !== "done" && Boolean(schema) && !schemaError}
+        />
 
-          {status === "done" ? (
+        {status === "done" ? (
+          <section className={`${styles.card} ${styles.successCard}`} aria-live="polite">
+            <div className={styles.accentBar} aria-hidden="true" />
             <div className={styles.success}>
               <div className={styles.successIcon}>
                 <CheckCircle2 size={34} />
               </div>
               <h2 className={styles.successTitle}>
-                {result?.alreadyRegistered ? "You're already registered" : "You're registered!"}
+                {result?.alreadyRegistered ? "You're already registered" : "Your response has been recorded"}
               </h2>
               <p className={styles.successText}>
                 {result?.alreadyRegistered
@@ -102,54 +97,85 @@ export default function RegisterPage() {
                 <CheckCircle2 size={14} /> You can close this page now.
               </p>
             </div>
-          ) : !schema ? (
-            schemaError ? (
-              <div className={styles.success}>
-                <div className={styles.successIcon} style={{ background: "rgba(239, 68, 68, 0.12)", color: "#f87171" }}>
-                  <AlertCircle size={32} />
-                </div>
-                <p className={styles.successText}>{schemaError}</p>
-              </div>
-            ) : (
-              <div className={styles.loading}>
-                <Loader2 size={18} className="spin" /> Loading form&hellip;
-              </div>
-            )
+          </section>
+        ) : !schema ? (
+          schemaError ? (
+            <div className={`${styles.card} ${styles.statusCard} ${styles.statusError}`} role="alert">
+              <AlertCircle size={22} aria-hidden="true" />
+              <span>{schemaError}</span>
+            </div>
           ) : (
-            <form className={styles.body} onSubmit={submit} noValidate={false}>
-              {fields.map(field => (
-                <FieldInput key={field.id} field={field} values={values} setValue={setValue} />
-              ))}
+            <div className={`${styles.card} ${styles.statusCard}`} role="status">
+              <Loader2 size={20} className="spin" aria-hidden="true" />
+              <span>Loading form&hellip;</span>
+            </div>
+          )
+        ) : (
+          <form className={styles.form} onSubmit={submit} noValidate={false}>
+            {fields.map(field => (
+              <FieldInput key={field.id} field={field} values={values} setValue={setValue} />
+            ))}
 
-              {errors.length > 0 && (
-                <div className={styles.errors} role="alert">
-                  {errors.map((message, i) => (
-                    <div key={i} className={styles.errorItem}>
-                      <AlertCircle size={15} aria-hidden="true" />
-                      <span>{message}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className={styles.submitRow}>
-                <p className={styles.privacy}>We only use these details for the reading challenge.</p>
-                <button className={styles.submitBtn} type="submit" disabled={status === "sending"}>
-                  {status === "sending" ? (
-                    <>
-                      <Loader2 size={17} className="spin" /> Registering&hellip;
-                    </>
-                  ) : (
-                    schema.submitLabel || "Register"
-                  )}
-                </button>
+            {errors.length > 0 && (
+              <div className={styles.errors} role="alert">
+                {errors.map((message, i) => (
+                  <div key={i} className={styles.errorItem}>
+                    <AlertCircle size={15} aria-hidden="true" />
+                    <span>{message}</span>
+                  </div>
+                ))}
               </div>
-            </form>
-          )}
-        </div>
-      </div>
+            )}
+
+            <div className={styles.submitRow}>
+              <button className={styles.submitBtn} type="submit" disabled={status === "sending"}>
+                {status === "sending" ? (
+                  <>
+                    <Loader2 size={17} className="spin" aria-hidden="true" /> Submitting&hellip;
+                  </>
+                ) : (
+                  schema.submitLabel || "Submit"
+                )}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <p className={styles.footer}>
+          {FOOTER_NOTE}
+          <span>Never submit passwords through this form.</span>
+        </p>
+      </main>
     </div>
   );
+}
+
+function FormHeader({ title, description, edition, showRequired }) {
+  return (
+    <header className={`${styles.card} ${styles.headerCard}`}>
+      <div className={styles.accentBar} aria-hidden="true" />
+      <div className={styles.headerBody}>
+        <div className={styles.brandRow}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" className={styles.logo} />
+          <span className={styles.brandName}>ECCF Bible Reading Club</span>
+          {edition ? <span className={styles.editionPill}>{edition}</span> : null}
+        </div>
+        <h1 className={styles.title}>{title}</h1>
+        <p className={styles.description}>{description}</p>
+        {showRequired ? (
+          <p className={styles.requiredNote}>
+            <span aria-hidden="true">*</span> Indicates required question
+          </p>
+        ) : null}
+      </div>
+    </header>
+  );
+}
+
+function RequiredMark({ show }) {
+  if (!show) return null;
+  return <span className={styles.required} aria-hidden="true">*</span>;
 }
 
 function FieldInput({ field, values, setValue }) {
@@ -158,13 +184,12 @@ function FieldInput({ field, values, setValue }) {
   const otherKey = `${field.id}__other`;
   const otherValue = values[otherKey] || "";
   const required = field.required;
-  const requiredMark = required ? <span className={styles.required} aria-hidden="true">*</span> : null;
   const help = field.help ? <p className={styles.help}>{field.help}</p> : null;
 
   if (field.type === "checkbox") {
     return (
-      <div className={styles.field}>
-        <label className={`${styles.option} ${value ? styles.optionSelected : ""}`}>
+      <div className={`${styles.card} ${styles.questionCard}`}>
+        <label className={styles.singleCheck}>
           <input
             type="checkbox"
             checked={Boolean(value)}
@@ -173,69 +198,67 @@ function FieldInput({ field, values, setValue }) {
           />
           <span>
             {field.label}
-            {required ? <> <span className={styles.required}>*</span></> : null}
+            <RequiredMark show={required} />
           </span>
         </label>
-        {help}
+        {field.help ? <p className={`${styles.help} ${styles.singleHelp}`}>{field.help}</p> : null}
       </div>
     );
   }
 
   if (field.type === "radio") {
     return (
-      <fieldset className={styles.fieldset}>
-        <legend className={`${styles.label} ${styles.legend}`}>
-          {field.label} {requiredMark}
-        </legend>
-        {help}
-        <div className={styles.options} role="radiogroup" aria-label={field.label}>
-          {field.options.map(option => {
-            const checked = value === option;
-            return (
-              <label key={option} className={`${styles.option} ${checked ? styles.optionSelected : ""}`}>
+      <div className={`${styles.card} ${styles.questionCard}`}>
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.fieldLabel}>
+            {field.label}
+            <RequiredMark show={required} />
+          </legend>
+          {help}
+          <div className={styles.options}>
+            {field.options.map(option => (
+              <label key={option} className={styles.option}>
                 <input
                   type="radio"
                   name={field.id}
-                  className={styles.radio}
-                  checked={checked}
+                  checked={value === option}
                   onChange={() => setValue(field.id, option)}
                   required={required}
                 />
                 <span>{option}</span>
               </label>
-            );
-          })}
-          {field.allowOther && (
-            <>
-              <label className={`${styles.option} ${value === "__other__" ? styles.optionSelected : ""}`}>
-                <input
-                  type="radio"
-                  name={field.id}
-                  className={styles.radio}
-                  checked={value === "__other__"}
-                  onChange={() => setValue(field.id, "__other__")}
-                  required={required}
-                />
-                <span>Other</span>
-              </label>
-              {value === "__other__" && (
-                <div className={styles.otherWrap}>
+            ))}
+            {field.allowOther && (
+              <>
+                <label className={styles.option}>
                   <input
-                    type="text"
-                    className={styles.input}
-                    placeholder="Please specify"
-                    value={otherValue}
-                    onChange={e => setValue(otherKey, e.target.value)}
-                    required
-                    aria-label={`${field.label} — Other`}
-                    autoFocus
+                    type="radio"
+                    name={field.id}
+                    checked={value === "__other__"}
+                    onChange={() => setValue(field.id, "__other__")}
+                    required={required}
                   />
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </fieldset>
+                  <span>Other</span>
+                </label>
+                {value === "__other__" && (
+                  <div className={styles.otherInputWrap}>
+                    <input
+                      type="text"
+                      className={`${styles.input} ${styles.otherInput}`}
+                      placeholder="Your answer"
+                      value={otherValue}
+                      onChange={e => setValue(otherKey, e.target.value)}
+                      required
+                      aria-label={`${field.label} — Other`}
+                      autoFocus
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </fieldset>
+      </div>
     );
   }
 
@@ -243,52 +266,56 @@ function FieldInput({ field, values, setValue }) {
     const list = Array.isArray(value) ? value : [];
     const toggle = option => setValue(field.id, list.includes(option) ? list.filter(v => v !== option) : [...list, option]);
     return (
-      <fieldset className={styles.fieldset}>
-        <legend className={`${styles.label} ${styles.legend}`}>
-          {field.label} {requiredMark}
-        </legend>
-        {help}
-        <div className={styles.options} role="group" aria-label={field.label}>
-          {field.options.map(option => {
-            const checked = list.includes(option);
-            return (
-              <label key={option} className={`${styles.option} ${checked ? styles.optionSelected : ""}`}>
-                <input type="checkbox" checked={checked} onChange={() => toggle(option)} />
-                <span>{option}</span>
-              </label>
-            );
-          })}
-          {field.allowOther && (
-            <>
-              <label className={`${styles.option} ${list.includes("__other__") ? styles.optionSelected : ""}`}>
-                <input type="checkbox" checked={list.includes("__other__")} onChange={() => toggle("__other__")} />
-                <span>Other</span>
-              </label>
-              {list.includes("__other__") && (
-                <div className={styles.otherWrap}>
-                  <input
-                    type="text"
-                    className={styles.input}
-                    placeholder="Please specify"
-                    value={otherValue}
-                    onChange={e => setValue(otherKey, e.target.value)}
-                    required
-                    aria-label={`${field.label} — Other`}
-                  />
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </fieldset>
+      <div className={`${styles.card} ${styles.questionCard}`}>
+        <fieldset className={styles.fieldset}>
+          <legend className={styles.fieldLabel}>
+            {field.label}
+            <RequiredMark show={required} />
+          </legend>
+          {help}
+          <div className={styles.options}>
+            {field.options.map(option => {
+              const checked = list.includes(option);
+              return (
+                <label key={option} className={styles.option}>
+                  <input type="checkbox" checked={checked} onChange={() => toggle(option)} />
+                  <span>{option}</span>
+                </label>
+              );
+            })}
+            {field.allowOther && (
+              <>
+                <label className={styles.option}>
+                  <input type="checkbox" checked={list.includes("__other__")} onChange={() => toggle("__other__")} />
+                  <span>Other</span>
+                </label>
+                {list.includes("__other__") && (
+                  <div className={styles.otherInputWrap}>
+                    <input
+                      type="text"
+                      className={`${styles.input} ${styles.otherInput}`}
+                      placeholder="Your answer"
+                      value={otherValue}
+                      onChange={e => setValue(otherKey, e.target.value)}
+                      required
+                      aria-label={`${field.label} — Other`}
+                    />
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </fieldset>
+      </div>
     );
   }
 
   if (field.type === "select") {
     return (
-      <div className={styles.field}>
-        <label htmlFor={id} className={styles.label}>
-          {field.label} {requiredMark}
+      <div className={`${styles.card} ${styles.questionCard}`}>
+        <label htmlFor={id} className={styles.fieldLabel}>
+          {field.label}
+          <RequiredMark show={required} />
         </label>
         {help}
         <div className={styles.selectWrap}>
@@ -305,18 +332,20 @@ function FieldInput({ field, values, setValue }) {
             ))}
             {field.allowOther && <option value="__other__">Other&hellip;</option>}
           </select>
-          <ChevronDown size={17} className={styles.selectArrow} aria-hidden="true" />
+          <ChevronDown size={20} className={styles.selectArrow} aria-hidden="true" />
         </div>
         {field.allowOther && value === "__other__" && (
-          <input
-            type="text"
-            className={`${styles.input} ${styles.otherInput}`}
-            placeholder="Please specify"
-            value={otherValue}
-            onChange={e => setValue(otherKey, e.target.value)}
-            required
-            aria-label={`${field.label} — Other`}
-          />
+          <div className={styles.otherInputWrap}>
+            <input
+              type="text"
+              className={`${styles.input} ${styles.otherInput}`}
+              placeholder="Your answer"
+              value={otherValue}
+              onChange={e => setValue(otherKey, e.target.value)}
+              required
+              aria-label={`${field.label} — Other`}
+            />
+          </div>
         )}
       </div>
     );
@@ -324,16 +353,17 @@ function FieldInput({ field, values, setValue }) {
 
   if (field.type === "textarea") {
     return (
-      <div className={styles.field}>
-        <label htmlFor={id} className={styles.label}>
-          {field.label} {requiredMark}
+      <div className={`${styles.card} ${styles.questionCard}`}>
+        <label htmlFor={id} className={styles.fieldLabel}>
+          {field.label}
+          <RequiredMark show={required} />
         </label>
         {help}
         <textarea
           id={id}
           rows={4}
           className={`${styles.input} ${styles.textarea}`}
-          placeholder={field.placeholder}
+          placeholder={field.placeholder || "Your answer"}
           value={value || ""}
           onChange={e => setValue(field.id, e.target.value)}
           required={required}
@@ -343,10 +373,10 @@ function FieldInput({ field, values, setValue }) {
   }
 
   return (
-    <div className={styles.field}>
-      <label htmlFor={id} className={styles.label}>
-        {field.label} {requiredMark}
-        {field.type === "email" ? <Mail size={13} className={styles.mailIcon} aria-hidden="true" /> : null}
+    <div className={`${styles.card} ${styles.questionCard}`}>
+      <label htmlFor={id} className={styles.fieldLabel}>
+        {field.label}
+        <RequiredMark show={required} />
       </label>
       {help}
       <input
@@ -354,7 +384,7 @@ function FieldInput({ field, values, setValue }) {
         className={styles.input}
         type={field.type}
         inputMode={field.type === "tel" ? "tel" : field.type === "number" ? "numeric" : undefined}
-        placeholder={field.placeholder}
+        placeholder={field.placeholder || "Your answer"}
         value={value || ""}
         onChange={e => setValue(field.id, e.target.value)}
         required={required}

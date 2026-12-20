@@ -138,23 +138,10 @@
 
 .rowActions { display: flex; gap: 0.3rem; }
 
-/* Registration form builder */
-.formEditor { display: flex; flex-direction: column; gap: 0.7rem; }
-.formMetaRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 170px; gap: 0.6rem; }
+/* Shared labels for the email template editor */
 .miniLabel { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); }
 .formHint { margin: -0.3rem 0 0; font-size: 0.68rem; line-height: 1.5; color: var(--text-secondary); }
 .formHint code { font-size: 0.66rem; color: #7dd3fc; }
-.fieldList { display: flex; flex-direction: column; gap: 0.5rem; }
-.fieldRow { border: 1px solid var(--border-light); border-radius: 0.55rem; padding: 0.55rem; display: flex; flex-direction: column; gap: 0.45rem; background: rgba(255, 255, 255, 0.015); }
-.fieldRowTop { display: flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
-.fieldRowTop > .input:first-of-type { flex: 1 1 180px; }
-.fieldRowTop select.input { flex: 0 1 140px; }
-.fieldFlags { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.toggle { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.68rem; color: var(--text-secondary); white-space: nowrap; }
-.toggle input { accent-color: #38bdf8; }
-.fieldIndex { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--surface-secondary); color: #93c5fd; font-size: 0.66rem; font-weight: 700; flex-shrink: 0; }
-.fieldRowBottom { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
-.fieldRowBottom .input { flex: 1 1 220px; }
 
 /* Editable email templates */
 .emailEditor { display: flex; flex-direction: column; gap: 0.7rem; }
@@ -269,5 +256,4 @@
   .brandLogo { width: 32px; height: 32px; }
   .panel { padding: 0.85rem; }
   .search { width: 100%; }
-  .formMetaRow { grid-template-columns: 1fr; }
 }

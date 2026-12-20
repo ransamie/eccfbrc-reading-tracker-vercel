@@ -86,19 +86,27 @@ tab or the columns: the app reads and writes them by header name.
 ### Customising the registration form
 
 The form is not hard-coded. On **Registrations & Email** the **Registration form**
-panel lets an admin:
+panel is a Google Forms-style editor that lets an admin:
 
-- edit the form title, edition tag, intro text and submit-button label;
-- add, rename, reorder, hide or delete questions;
-- pick a type per question: short text, email, phone, number, date, dropdown,
-  multiple choice, checkboxes, long text or a single checkbox;
-- mark questions as required;
-- give choice questions a comma-separated option list and optionally allow an
-  **Other** answer with free text.
+- edit the form title, intro text, edition tag and submit-button label inline in
+  the form header;
+- add, rename, reorder (drag the handle or use the arrow buttons), duplicate,
+  hide or delete questions;
+- pick a type per question: short answer, paragraph, multiple choice,
+  checkboxes, dropdown, email, phone number, number, date or a single checkbox;
+- edit each choice option on its own row, add or remove options, and add an
+  **Other** option with free text;
+- set optional description and placeholder text per question;
+- mark questions as required or hidden with the switches on each card.
 
 `Full name` and `Email address` are locked on: deduplication and welcome emails
 depend on them. The definition is stored in the **Registration_Form** tab, and
-`/register` renders it live. A preview button opens the public form.
+`/register` renders it live. A **Preview** button opens the public form, and
+**Save form** publishes changes. The **Responses** tab jumps down to the
+registrant list.
+
+`/register` uses a light, Google Forms-inspired layout with an ECCF header,
+edition pill and footer so it feels familiar without being a clone.
 
 The **Edition tag** is the pill shown at the top of `/register`, and the edition
 named in welcome and reminder emails. It lives on the registration form, not in

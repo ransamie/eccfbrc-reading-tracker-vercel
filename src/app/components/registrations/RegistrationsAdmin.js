@@ -3,26 +3,21 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
-  ArrowDown,
   ArrowLeft,
-  ArrowUp,
   CheckCircle2,
   Download,
-  ExternalLink,
   Loader2,
   Mail,
-  Plus,
   RefreshCw,
   RotateCcw,
   Save,
   Send,
-  Sliders,
   Trash2,
   UserPlus,
   Users,
 } from "lucide-react";
-import { CHOICE_TYPES, FIELD_TYPES, makeFieldId } from "@/lib/registrations/formSchema";
 import { DEFAULT_EMAIL_TEMPLATES, EMAIL_PLACEHOLDERS } from "@/lib/registrations/emailTemplates";
+import RegistrationFormBuilder from "./RegistrationFormBuilder";
 import styles from "./RegistrationsAdmin.module.css";
 
 const BATCH_SIZE = 15;
@@ -139,55 +134,6 @@ export default function RegistrationsAdmin() {
       setBusy("");
       setProgress(null);
     }
-  }
-
-  function patchField(index, patch) {
-    setFormDraft(draft => ({
-      ...draft,
-      fields: draft.fields.map((field, i) => (i === index ? { ...field, ...patch } : field)),
-    }));
-    setFormDirty(true);
-  }
-
-  function addField() {
-    setFormDraft(draft => {
-      const label = "New question";
-      return {
-        ...draft,
-        fields: [
-          ...draft.fields,
-          {
-            id: makeFieldId(label, draft.fields),
-            type: "text",
-            label,
-            placeholder: "",
-            help: "",
-            required: false,
-            enabled: true,
-            locked: false,
-            allowOther: false,
-            options: [],
-          },
-        ],
-      };
-    });
-    setFormDirty(true);
-  }
-
-  function removeField(index) {
-    setFormDraft(draft => ({ ...draft, fields: draft.fields.filter((_, i) => i !== index) }));
-    setFormDirty(true);
-  }
-
-  function moveField(index, delta) {
-    setFormDraft(draft => {
-      const target = index + delta;
-      if (target < 0 || target >= draft.fields.length) return draft;
-      const fields = [...draft.fields];
-      [fields[index], fields[target]] = [fields[target], fields[index]];
-      return { ...draft, fields };
-    });
-    setFormDirty(true);
   }
 
   async function saveForm() {
@@ -331,105 +277,17 @@ export default function RegistrationsAdmin() {
           <Stat icon={AlertTriangle} label="Unsubscribed" value={stats.unsubscribed} />
         </section>
 
-        <section className={styles.panel}>
-          <div className={styles.panelHead}>
-            <h2 className={styles.panelTitle}><Sliders size={16} /> Registration form</h2>
-            <div className={styles.sendActions}>
-              <a className={styles.btn} href="/register" target="_blank" rel="noreferrer">
-                <ExternalLink size={14} /> Preview
-              </a>
-              <button className={styles.btn} onClick={addField} disabled={!formDraft}>
-                <Plus size={14} /> Add question
-              </button>
-              <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={saveForm} disabled={!formDirty || formSaving}>
-                {formSaving ? <Loader2 size={14} className={styles.spin} /> : <Save size={14} />} Save form
-              </button>
-            </div>
-          </div>
-
-          {!formDraft ? (
-            <div className={styles.empty}><Loader2 size={22} className={styles.spin} /><span>Loading form&hellip;</span></div>
-          ) : (
-            <div className={styles.formEditor}>
-              <div className={styles.formMetaRow}>
-                <label className={styles.miniLabel}>
-                  Form title
-                  <input className={styles.input} value={formDraft.title} onChange={e => { setFormDraft(d => ({ ...d, title: e.target.value })); setFormDirty(true); }} />
-                </label>
-                <label className={styles.miniLabel}>
-                  Edition tag
-                  <input
-                    className={styles.input}
-                    placeholder="e.g. 📖 January – March NT Edition"
-                    value={formDraft.edition || ""}
-                    onChange={e => { setFormDraft(d => ({ ...d, edition: e.target.value })); setFormDirty(true); }}
-                  />
-                </label>
-                <label className={styles.miniLabel}>
-                  Submit button
-                  <input className={styles.input} value={formDraft.submitLabel} onChange={e => { setFormDraft(d => ({ ...d, submitLabel: e.target.value })); setFormDirty(true); }} />
-                </label>
-              </div>
-              <p className={styles.formHint}>
-                The edition tag sits at the top of <code>/register</code> and in welcome/reminder emails. Set it to the edition people are registering for — it does not follow the tracker&apos;s active edition.
-              </p>
-              <label className={styles.miniLabel}>
-                Intro text
-                <textarea className={styles.input} rows={2} value={formDraft.description} onChange={e => { setFormDraft(d => ({ ...d, description: e.target.value })); setFormDirty(true); }} />
-              </label>
-
-              <div className={styles.fieldList}>
-                {formDraft.fields.map((field, index) => (
-                  <div key={field.id} className={styles.fieldRow}>
-                    <div className={styles.fieldRowTop}>
-                      <span className={styles.fieldIndex}>{index + 1}</span>
-                      <input className={styles.input} value={field.label} onChange={e => patchField(index, { label: e.target.value })} />
-                      <select className={styles.input} value={field.type} onChange={e => patchField(index, { type: e.target.value })} disabled={field.locked}>
-                        {FIELD_TYPES.map(t => <option key={t.id} value={t.id}>{t.label}</option>)}
-                      </select>
-                      <div className={styles.fieldFlags}>
-                        <label className={styles.toggle}>
-                          <input type="checkbox" checked={field.required} disabled={field.locked} onChange={e => patchField(index, { required: e.target.checked })} /> Required
-                        </label>
-                        <label className={styles.toggle}>
-                          <input type="checkbox" checked={field.enabled} disabled={field.locked} onChange={e => patchField(index, { enabled: e.target.checked })} /> Shown
-                        </label>
-                      </div>
-                      <div className={styles.rowActions}>
-                        <button className={styles.iconBtn} onClick={() => moveField(index, -1)} disabled={index === 0} title="Move up"><ArrowUp size={13} /></button>
-                        <button className={styles.iconBtn} onClick={() => moveField(index, 1)} disabled={index === formDraft.fields.length - 1} title="Move down"><ArrowDown size={13} /></button>
-                        <button className={styles.iconBtn} onClick={() => removeField(index)} disabled={field.locked} title={field.locked ? "Required field" : "Remove question"}><Trash2 size={13} /></button>
-                      </div>
-                    </div>
-
-                    {!field.locked && field.type !== "checkbox" && (
-                      <input
-                        className={styles.input}
-                        placeholder="Placeholder / helper text"
-                        value={field.placeholder}
-                        onChange={e => patchField(index, { placeholder: e.target.value })}
-                      />
-                    )}
-
-                    {CHOICE_TYPES.has(field.type) && (
-                      <div className={styles.fieldRowBottom}>
-                        <input
-                          className={styles.input}
-                          placeholder="Options separated by commas (e.g. Yes, No, Maybe)"
-                          value={field.options.join(", ")}
-                          onChange={e => patchField(index, { options: e.target.value.split(",").map(s => s.trim()).filter(Boolean) })}
-                        />
-                        <label className={styles.toggle}>
-                          <input type="checkbox" checked={field.allowOther} onChange={e => patchField(index, { allowOther: e.target.checked })} /> Allow &ldquo;Other&rdquo;
-                        </label>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </section>
+        <RegistrationFormBuilder
+          draft={formDraft}
+          dirty={formDirty}
+          saving={formSaving}
+          responseCount={registrations.length}
+          onChange={next => {
+            setFormDraft(next);
+            setFormDirty(true);
+          }}
+          onSave={saveForm}
+        />
 
         <section className={styles.panel}>
           <div className={styles.panelHead}>
@@ -542,7 +400,7 @@ export default function RegistrationsAdmin() {
           )}
         </section>
 
-        <section className={styles.panel}>
+        <section className={styles.panel} id="registrants-section">
           <div className={styles.panelHead}>
             <h2 className={styles.panelTitle}><Users size={16} /> Registrants</h2>
             <input className={styles.search} placeholder="Search name, email, team&hellip;" value={search} onChange={e => setSearch(e.target.value)} />
