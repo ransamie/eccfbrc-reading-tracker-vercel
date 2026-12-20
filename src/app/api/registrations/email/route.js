@@ -5,6 +5,7 @@ import {
   listRegistrations,
   updateRegistration,
 } from "@/lib/registrations/sheets";
+import { getFormSchema } from "@/lib/registrations/forms";
 import { sendRegistrationEmail } from "@/lib/registrations/send";
 
 export const runtime = "nodejs";
@@ -41,13 +42,23 @@ export async function POST(request) {
       return NextResponse.json({ ok: true, sent: 0, failed: 0, remaining: 0, results: [] });
     }
 
-    const settings = await getPublicSettings();
+    const [settings, form] = await Promise.all([
+      getPublicSettings(),
+      getFormSchema().catch(() => null),
+    ]);
     const origin = new URL(request.url).origin;
     const results = [];
 
     for (const registration of batch) {
       try {
-        await sendRegistrationEmail({ registration, kind: action, origin, settings, message });
+        await sendRegistrationEmail({
+          registration,
+          kind: action,
+          origin,
+          settings,
+          message,
+          formEdition: form ? form.edition : "",
+        });
         results.push({ id: registration.id, name: registration.name, ok: true });
       } catch (error) {
         console.error(`Email (${action}) failed for ${registration.id}:`, error);

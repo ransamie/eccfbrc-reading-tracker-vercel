@@ -88,7 +88,7 @@ tab or the columns: the app reads and writes them by header name.
 The form is not hard-coded. On **Registrations & Email** the **Registration form**
 panel lets an admin:
 
-- edit the form title, intro text and submit-button label;
+- edit the form title, edition tag, intro text and submit-button label;
 - add, rename, reorder, hide or delete questions;
 - pick a type per question: short text, email, phone, number, date, dropdown,
   multiple choice, checkboxes, long text or a single checkbox;
@@ -99,6 +99,12 @@ panel lets an admin:
 `Full name` and `Email address` are locked on: deduplication and welcome emails
 depend on them. The definition is stored in the **Registration_Form** tab, and
 `/register` renders it live. A preview button opens the public form.
+
+The **Edition tag** is the pill shown at the top of `/register`, and the edition
+named in welcome and reminder emails. It lives on the registration form, not in
+`Global_Settings`, so it describes the edition people are registering for and is
+not changed when the tracker's active edition changes. Clear the field to hide
+the pill.
 
 ---
 

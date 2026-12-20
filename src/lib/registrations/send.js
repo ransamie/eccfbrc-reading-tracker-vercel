@@ -9,11 +9,13 @@ export function appBaseUrl(origin) {
 
 // Builds the email, sends it through the Apps Script bridge, then records the
 // result on the registration row. Throws if the bridge fails.
-export async function sendRegistrationEmail({ registration, kind = "welcome", origin, settings = {}, message }) {
+export async function sendRegistrationEmail({ registration, kind = "welcome", origin, settings = {}, message, formEdition }) {
   const base = appBaseUrl(origin);
   const trackingUrl = base ? `${base}/api/email/open/${signToken(registration.id)}` : "";
   const challengeName = settings.Challenge_Name || "ECCF Bible Reading Challenge";
-  const edition = settings.Challenge_Edition || "";
+  // Registrations are for the upcoming edition configured on the form, not the
+  // tracker's currently active Challenge_Edition setting.
+  const edition = (formEdition !== undefined ? formEdition : settings.Challenge_Edition) || "";
 
   const template =
     kind === "reminder"

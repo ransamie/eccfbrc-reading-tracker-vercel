@@ -18,6 +18,7 @@ export const CHOICE_TYPES = new Set(["select", "radio", "checkboxes"]);
 export const CORE_FIELD_IDS = ["name", "email", "phone"];
 
 export const DEFAULT_FORM_SCHEMA = {
+  edition: "📖 New Reading Edition",
   title: "Join the Reading Challenge",
   description: "Fill this in once and you'll get a welcome email with everything you need.",
   submitLabel: "Register",
@@ -84,7 +85,12 @@ export function normalizeSchema(raw) {
     field.id = id;
   });
 
+  const edition = base.edition === undefined || base.edition === null
+    ? DEFAULT_FORM_SCHEMA.edition
+    : clean(base.edition, 120);
+
   return {
+    edition,
     title: clean(base.title, 120) || DEFAULT_FORM_SCHEMA.title,
     description: clean(base.description, 400) || DEFAULT_FORM_SCHEMA.description,
     submitLabel: clean(base.submitLabel, 40) || DEFAULT_FORM_SCHEMA.submitLabel,

@@ -8,7 +8,6 @@ import styles from "./register.module.css";
 export default function RegisterPage() {
   const [schema, setSchema] = useState(null);
   const [schemaError, setSchemaError] = useState("");
-  const [settings, setSettings] = useState(null);
   const [values, setValues] = useState({});
   const [status, setStatus] = useState("idle"); // idle | sending | done
   const [errors, setErrors] = useState([]);
@@ -30,10 +29,6 @@ export default function RegisterPage() {
         }
       })
       .catch(() => setSchemaError("The registration form could not be loaded. Please refresh and try again."));
-    fetch("/api/data?type=valid_teams")
-      .then(res => res.json())
-      .then(data => setSettings(data.settings || null))
-      .catch(() => {});
   }, []);
 
   const setValue = (id, value) => setValues(v => ({ ...v, [id]: value }));
@@ -63,6 +58,7 @@ export default function RegisterPage() {
     }
   };
 
+  const edition = schema?.edition || "";
   const fields = schema?.fields?.filter(f => f.enabled) || [];
   const emailValue = values.email || "";
   const title = schema?.title || "Join the Reading Challenge";
@@ -76,9 +72,7 @@ export default function RegisterPage() {
             <div className={styles.headerTop}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/logo.png" alt="ECCF" className={styles.logo} />
-              <span className={styles.edition}>
-                {settings?.Challenge_Edition || "ECCF Bible Reading Challenge"}
-              </span>
+              {edition ? <span className={styles.edition}>{edition}</span> : null}
             </div>
             <h1 className={styles.title}>{title}</h1>
             <p className={styles.description}>{description}</p>

@@ -100,7 +100,7 @@ export async function POST(request) {
       try {
         const settings = await getPublicSettings();
         const origin = new URL(request.url).origin;
-        await sendRegistrationEmail({ registration, kind: "welcome", origin, settings });
+        await sendRegistrationEmail({ registration, kind: "welcome", origin, settings, formEdition: schema.edition });
         welcomeEmailSent = true;
       } catch (error) {
         console.error("Welcome email failed:", error);

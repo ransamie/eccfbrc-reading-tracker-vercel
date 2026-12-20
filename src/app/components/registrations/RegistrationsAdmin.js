@@ -308,10 +308,22 @@ export default function RegistrationsAdmin() {
                   <input className={styles.input} value={formDraft.title} onChange={e => { setFormDraft(d => ({ ...d, title: e.target.value })); setFormDirty(true); }} />
                 </label>
                 <label className={styles.miniLabel}>
+                  Edition tag
+                  <input
+                    className={styles.input}
+                    placeholder="e.g. 📖 January – March NT Edition"
+                    value={formDraft.edition || ""}
+                    onChange={e => { setFormDraft(d => ({ ...d, edition: e.target.value })); setFormDirty(true); }}
+                  />
+                </label>
+                <label className={styles.miniLabel}>
                   Submit button
                   <input className={styles.input} value={formDraft.submitLabel} onChange={e => { setFormDraft(d => ({ ...d, submitLabel: e.target.value })); setFormDirty(true); }} />
                 </label>
               </div>
+              <p className={styles.formHint}>
+                The edition tag sits at the top of <code>/register</code> and in welcome/reminder emails. Set it to the edition people are registering for — it does not follow the tracker&apos;s active edition.
+              </p>
               <label className={styles.miniLabel}>
                 Intro text
                 <textarea className={styles.input} rows={2} value={formDraft.description} onChange={e => { setFormDraft(d => ({ ...d, description: e.target.value })); setFormDirty(true); }} />
