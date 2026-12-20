@@ -3,8 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import JSZip from "jszip";
 import {
   AlertTriangle,
+  Archive,
   ArrowLeft,
   BookOpen,
   CalendarDays,
@@ -34,6 +36,7 @@ import {
   XCircle,
 } from "lucide-react";
 import RoundPoster from "./RoundPoster";
+import ScheduleWizard from "./ScheduleWizard";
 import styles from "./ScheduleStudio.module.css";
 import { validatePlan } from "@/lib/schedule/validate";
 import { buildRounds } from "@/lib/schedule/rounds";
@@ -104,6 +107,7 @@ export default function ScheduleStudio() {
   const [toast, setToast] = useState(null);
   const [dragOver, setDragOver] = useState(false);
   const [pasteText, setPasteText] = useState("");
+  const [sourceMode, setSourceMode] = useState("import"); // import | wizard
   const [selectedRound, setSelectedRound] = useState(1);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState(null); // { day, value }
@@ -402,6 +406,30 @@ export default function ScheduleStudio() {
     }
   }
 
+  async function exportAllZip() {
+    if (!rounds.length) return;
+    setBusy("Rendering all rounds…");
+    setError("");
+    try {
+      const zip = new JSZip();
+      const folder = zip.folder(slugify(plan.name)) || zip;
+      for (let i = 0; i < rounds.length; i++) {
+        setBatch({ current: i + 1, total: rounds.length });
+        const canvas = await capture(rounds[i]);
+        const base64 = canvas.toDataURL("image/png").split(",")[1];
+        folder.file(`round-${String(rounds[i].number).padStart(2, "0")}.png`, base64, { base64: true });
+      }
+      const blob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+      download(URL.createObjectURL(blob), `${slugify(plan.name)}-all-rounds-png.zip`);
+      showToast(`Exported ${rounds.length} PNGs as a ZIP`);
+    } catch (e) {
+      setError(`ZIP export failed: ${e.message}`);
+    } finally {
+      setBatch(null);
+      setBusy("");
+    }
+  }
+
   function exportPlanJson() {
     if (!plan) return;
     const blob = new Blob([JSON.stringify(plan, null, 2)], { type: "application/json" });
@@ -518,7 +546,24 @@ export default function ScheduleStudio() {
         {tab === "source" && (
           <div className={styles.sourceGrid}>
             <section className={styles.panel}>
-              <h2 className={styles.panelTitle}><FileText size={17} /> Import a schedule</h2>
+              <div className={styles.panelHead}>
+                <h2 className={styles.panelTitle}><FileText size={17} /> Add a schedule</h2>
+                <div className={styles.modeSwitch}>
+                  <button type="button" className={sourceMode === "import" ? styles.modeActive : styles.mode} onClick={() => setSourceMode("import")}>Import</button>
+                  <button type="button" className={sourceMode === "wizard" ? styles.modeActive : styles.mode} onClick={() => setSourceMode("wizard")}>Wizard</button>
+                </div>
+              </div>
+
+              {sourceMode === "wizard" ? (
+                <ScheduleWizard
+                  onGenerated={generated => {
+                    applyPlan(generated);
+                    setPlanId(null);
+                    showToast(`Generated ${generated.days.length} days across ${generated.rounds.length} rounds`);
+                  }}
+                />
+              ) : (
+                <>
               <p className={styles.muted}>
                 Upload the reading-plan PDF (Entire Bible, New Testament, or any custom plan). The parser reads
                 day/reading pairs, then verifies that every chapter is accounted for exactly once.
@@ -576,6 +621,8 @@ export default function ScheduleStudio() {
                   (87 days, 9 rounds) both parse with the same engine.
                 </span>
               </div>
+                </>
+              )}
             </section>
 
             <section className={styles.panel}>
@@ -780,9 +827,7 @@ export default function ScheduleStudio() {
                   <button className={styles.iconBtn} onClick={() => setSelectedRound(r => Math.min(rounds.at(-1)?.number || 1, r + 1))} aria-label="Next round"><ChevronRight size={15} /></button>
                 </div>
               </div>
-              <div className={styles.posterPreview}>
-                {activeRound && <RoundPoster round={activeRound} design={posterDesign} width={640} />}
-              </div>
+              <PosterPreview round={activeRound} design={posterDesign} maxWidth={640} />
             </section>
           </div>
         )}
@@ -801,9 +846,7 @@ export default function ScheduleStudio() {
                   <button className={styles.iconBtn} onClick={() => setSelectedRound(r => Math.min(rounds.at(-1)?.number || 1, r + 1))} aria-label="Next round"><ChevronRight size={15} /></button>
                 </div>
               </div>
-              <div className={styles.posterPreview}>
-                {activeRound && <RoundPoster round={activeRound} design={posterDesign} width={720} />}
-              </div>
+              <PosterPreview round={activeRound} design={posterDesign} maxWidth={720} />
             </section>
 
             <section className={styles.panel}>
@@ -821,6 +864,9 @@ export default function ScheduleStudio() {
                 </button>
                 <button className={styles.btn} onClick={exportAllPdf} disabled={Boolean(busy)}>
                   <Layers size={15} /> All {rounds.length} rounds as PDF
+                </button>
+                <button className={styles.btn} onClick={exportAllZip} disabled={Boolean(busy)}>
+                  <Archive size={15} /> All {rounds.length} rounds as PNGs (.zip)
                 </button>
                 <button className={styles.btn} onClick={exportPlanJson}>
                   <FileJson size={15} /> Plan JSON
@@ -924,8 +970,31 @@ function ValidationPanel({ validation }) {
   );
 }
 
-function DayRow({ day, editing, setEditing, commitDayEdit }) {
-  const isEditing = editing?.day === day.day;
+function PosterPreview({ round, design, maxWidth = 720 }) {
+  const containerRef = useRef(null);
+  const [width, setWidth] = useState(0);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const measure = () => {
+      const available = el.clientWidth - 16;
+      setWidth(Math.max(260, Math.min(maxWidth, Math.floor(available))));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [maxWidth]);
+
+  return (
+    <div ref={containerRef} className={styles.posterPreview}>
+      {round && width > 0 && <RoundPoster round={round} design={design} width={width} />}
+    </div>
+  );
+}
+
+function DayRow({ day, editing, setEditing, commitDayEdit }) {  const isEditing = editing?.day === day.day;
   return (
     <div className={styles.dayRow}>
       <span className={styles.dayBadge}>{day.day}</span>
