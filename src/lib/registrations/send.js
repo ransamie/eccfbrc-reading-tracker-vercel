@@ -1,6 +1,7 @@
 import { signToken } from "@/lib/email/tracking";
 import { reminderEmail, welcomeEmail } from "@/lib/email/templates";
 import { sendEmailViaBridge } from "@/lib/email/bridge";
+import { DEFAULT_EMAIL_TEMPLATES, normalizeEmailTemplates } from "./emailTemplates";
 import { updateRegistration } from "./sheets";
 
 export function appBaseUrl(origin) {
@@ -9,18 +10,19 @@ export function appBaseUrl(origin) {
 
 // Builds the email, sends it through the Apps Script bridge, then records the
 // result on the registration row. Throws if the bridge fails.
-export async function sendRegistrationEmail({ registration, kind = "welcome", origin, settings = {}, message, formEdition }) {
+export async function sendRegistrationEmail({ registration, kind = "welcome", origin, settings = {}, message, formEdition, templates }) {
   const base = appBaseUrl(origin);
   const trackingUrl = base ? `${base}/api/email/open/${signToken(registration.id)}` : "";
   const challengeName = settings.Challenge_Name || "ECCF Bible Reading Challenge";
   // Registrations are for the upcoming edition configured on the form, not the
   // tracker's currently active Challenge_Edition setting.
   const edition = (formEdition !== undefined ? formEdition : settings.Challenge_Edition) || "";
+  const copy = templates ? normalizeEmailTemplates(templates) : DEFAULT_EMAIL_TEMPLATES;
 
   const template =
     kind === "reminder"
-      ? reminderEmail({ name: registration.name, edition, challengeName, trackingUrl, appUrl: base, message })
-      : welcomeEmail({ name: registration.name, edition, challengeName, trackingUrl, appUrl: base });
+      ? reminderEmail({ name: registration.name, edition, challengeName, trackingUrl, appUrl: base, message, template: copy.reminder })
+      : welcomeEmail({ name: registration.name, edition, challengeName, trackingUrl, appUrl: base, template: copy.welcome });
 
   await sendEmailViaBridge({
     to: registration.email,

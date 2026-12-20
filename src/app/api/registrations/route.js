@@ -10,7 +10,7 @@ import {
   normalizePhone,
   updateRegistration,
 } from "@/lib/registrations/sheets";
-import { getFormSchema } from "@/lib/registrations/forms";
+import { getEmailTemplates, getFormSchema } from "@/lib/registrations/forms";
 import { validateValues } from "@/lib/registrations/formSchema";
 import { sendRegistrationEmail } from "@/lib/registrations/send";
 
@@ -98,9 +98,12 @@ export async function POST(request) {
     let emailError = null;
     if (registration?.email && bridgeConfigured()) {
       try {
-        const settings = await getPublicSettings();
+        const [settings, templates] = await Promise.all([
+          getPublicSettings(),
+          getEmailTemplates(),
+        ]);
         const origin = new URL(request.url).origin;
-        await sendRegistrationEmail({ registration, kind: "welcome", origin, settings, formEdition: schema.edition });
+        await sendRegistrationEmail({ registration, kind: "welcome", origin, settings, formEdition: schema.edition, templates });
         welcomeEmailSent = true;
       } catch (error) {
         console.error("Welcome email failed:", error);

@@ -5,7 +5,7 @@ import {
   listRegistrations,
   updateRegistration,
 } from "@/lib/registrations/sheets";
-import { getFormSchema } from "@/lib/registrations/forms";
+import { getEmailTemplates, getFormSchema } from "@/lib/registrations/forms";
 import { sendRegistrationEmail } from "@/lib/registrations/send";
 
 export const runtime = "nodejs";
@@ -42,9 +42,10 @@ export async function POST(request) {
       return NextResponse.json({ ok: true, sent: 0, failed: 0, remaining: 0, results: [] });
     }
 
-    const [settings, form] = await Promise.all([
+    const [settings, form, templates] = await Promise.all([
       getPublicSettings(),
       getFormSchema().catch(() => null),
+      getEmailTemplates(),
     ]);
     const origin = new URL(request.url).origin;
     const results = [];
@@ -58,6 +59,7 @@ export async function POST(request) {
           settings,
           message,
           formEdition: form ? form.edition : "",
+          templates,
         });
         results.push({ id: registration.id, name: registration.name, ok: true });
       } catch (error) {

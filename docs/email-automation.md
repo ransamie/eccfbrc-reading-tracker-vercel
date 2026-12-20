@@ -106,6 +106,34 @@ named in welcome and reminder emails. It lives on the registration form, not in
 not changed when the tracker's active edition changes. Clear the field to hide
 the pill.
 
+### Editing the emails
+
+The **Email templates** panel on **Registrations & Email** edits the copy of
+both emails without touching code:
+
+- **Welcome email** - subject, header title and body for the welcome sent after
+  registration and from **Welcome to pending**.
+- **Reminder email** - subject, header title and body for reminders sent from
+  **Reminder to everyone** and the row send buttons.
+
+Bodies are plain text: blank lines start new paragraphs, single new lines stay
+as line breaks, and `**text**` makes text bold. Tokens are filled per recipient
+when the email is sent:
+
+| Token | Becomes |
+| --- | --- |
+| `{firstName}` | Recipient's first name. |
+| `{name}` | Recipient's full name. |
+| `{challengeName}` | `Challenge_Name` from Global Settings. |
+| `{edition}` | The registration form's Edition tag. |
+| `{message}` | Reminder only: the optional note typed in Send emails, or a gentle nudge mentioning the edition when left empty. |
+
+If a custom reminder body no longer contains `{message}`, a typed note is added
+at the end of the body so it is never lost. **Reset to defaults** loads the
+original wording into the editor; click **Save templates** to apply. Changes
+affect future sends only. Templates live in the **Registration_Form** sheet
+under the `email_templates` row.
+
 ---
 
 ## One-time setup
@@ -188,7 +216,14 @@ NEXT_PUBLIC_APP_URL=https://your-public-domain.com
 | `APPS_SCRIPT_WEBHOOK_URL` | The deployed web app `/exec` URL. Without it the app shows the "bridge isn't configured" warning and cannot send mail. |
 | `APPS_SCRIPT_SECRET` | Must exactly match `SHARED_SECRET` in Script Properties. |
 | `EMAIL_TRACKING_SECRET` | Signs the open-tracking tokens. Falls back to `ADMIN_PIN` if unset. Changing it invalidates pixels in already-sent emails. |
-| `NEXT_PUBLIC_APP_URL` | Public base URL used in email links **and** the tracking pixel. Important: without it the app falls back to the request origin, which can be a localhost or Vercel preview URL that recipients cannot reach. |
+| `NEXT_PUBLIC_APP_URL` | Public base URL used in email links **and** the tracking pixel. This one is **not a secret** - it is your site's public address and the `NEXT_PUBLIC_` prefix means Next.js may expose it to the browser. Add it as a plain/normal variable. Important: without it the app falls back to the request origin, which can be a localhost or Vercel preview URL that recipients cannot reach. |
+
+In the Vercel dashboard, mark `APPS_SCRIPT_SECRET` and `EMAIL_TRACKING_SECRET`
+as **Sensitive** if the option is offered. `APPS_SCRIPT_WEBHOOK_URL` can be
+sensitive too, though the URL alone is useless without the secret.
+`NEXT_PUBLIC_APP_URL` should stay a normal (non-sensitive) variable - it is just
+your public site URL. Sensitive values cannot be read back from Vercel later,
+so keep a copy in a password manager.
 
 Keep all of these out of git. `.env.local` is for your machine only.
 
@@ -390,15 +425,17 @@ read anything. "No opens" does not mean "not read".
 
 | Path | Responsibility |
 | --- | --- |
-| `src/lib/email/bridge.js` | Posts the payload to the Apps Script bridge; reports whether it is configured. |
-| `src/lib/email/templates.js` | Welcome and reminder HTML templates (inline styles). |
+| `src/lib/email/bridge.js` | Posts the payload to the Apps Script bridge, checks its JSON reply, reports whether it is configured. |
+| `src/lib/email/templates.js` | Renders the welcome and reminder HTML using the editable templates (inline styles). |
 | `src/lib/email/tracking.js` | HMAC signing/verification of open-tracking tokens. |
+| `src/lib/registrations/emailTemplates.js` | Default email copy, placeholder list, template normalisation. |
 | `src/lib/registrations/sheets.js` | Registrations tab, headers, dedupe, updates, open logging. |
 | `src/lib/registrations/formSchema.js` | Default fields, schema normalisation, answer validation. |
-| `src/lib/registrations/forms.js` | Reads/writes the editable form definition (Registration_Form tab). |
-| `src/lib/registrations/send.js` | Builds an email, sends it through the bridge, updates the row. |
+| `src/lib/registrations/forms.js` | Reads/writes the editable form definition and email templates (Registration_Form tab). |
+| `src/lib/registrations/send.js` | Builds an email from the saved templates, sends it through the bridge, updates the row. |
 | `src/app/api/registrations/route.js` | Public registration (POST) and registration list (GET). |
 | `src/app/api/registrations/form/route.js` | Public form definition (GET) and admin save (PUT). |
+| `src/app/api/registrations/email-templates/route.js` | Admin read (GET) and save (PUT) for the email templates. |
 | `src/app/api/registrations/email/route.js` | Admin send endpoint, max 15 emails per request. |
 | `src/app/api/email/open/[token]/route.js` | Returns the 1×1 GIF and records the open. |
 | `src/app/register/page.js` | Public registration form. |

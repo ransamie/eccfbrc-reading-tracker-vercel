@@ -1,10 +1,44 @@
-// Branded HTML emails for registration flows. Inline styles only \u2014 email
-// clients strip <style> blocks and often ignore modern CSS.
+import { normalizeEmailTemplates } from "@/lib/registrations/emailTemplates";
+
+// Branded HTML emails for registration flows. Inline styles only — email
+// clients strip <style> blocks and often ignore modern CSS. The editable copy
+// (subject, heading, body) comes from the Email templates panel in the admin.
 
 const esc = value =>
   String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const first = name => String(name || "friend").trim().split(/\s+/)[0] || "friend";
+
+function fillTokens(text, vars) {
+  return String(text ?? "").replace(/\{([a-zA-Z][a-zA-Z0-9]*)\}/g, (match, key) =>
+    Object.prototype.hasOwnProperty.call(vars, key) ? String(vars[key] ?? "") : match
+  );
+}
+
+function renderLine(template, vars) {
+  return fillTokens(template, vars).replace(/\s+/g, " ").trim();
+}
+
+// Plain-text body: blank lines separate paragraphs, single newlines become
+// line breaks, **text** becomes bold, and tokens are filled with escaped values.
+function renderBody(template, vars) {
+  const escapedVars = Object.fromEntries(
+    Object.entries(vars).map(([key, value]) => [key, esc(value)])
+  );
+  return String(template || "")
+    .replace(/\r\n?/g, "\n")
+    .split(/\n\s*\n/)
+    .map(block => block.trim())
+    .filter(Boolean)
+    .map(block => {
+      const html = fillTokens(esc(block), escapedVars)
+        .replace(/\*\*([^*]+?)\*\*/g, "<strong>$1</strong>")
+        .replace(/\n/g, "<br>");
+      return html.trim() ? `<p style="margin:0 0 14px;">${html}</p>` : "";
+    })
+    .filter(Boolean)
+    .join("\n    ");
+}
 
 function shell({ title, body, trackingUrl, appUrl }) {
   return `<!doctype html>
@@ -45,32 +79,45 @@ function shell({ title, body, trackingUrl, appUrl }) {
 </html>`;
 }
 
-export function welcomeEmail({ name, edition, challengeName, trackingUrl, appUrl }) {
-  const subject = `Welcome to the ${challengeName || "ECCF Bible Reading Challenge"}`;
-  const body = `
-    <p style="margin:0 0 14px;">Hi <strong>${esc(first(name))}</strong>,</p>
-    <p style="margin:0 0 14px;">
-      You&rsquo;re registered for <strong>${esc(challengeName || "the ECCF Bible Reading Challenge")}</strong>${
-        edition ? ` &mdash; <strong>${esc(edition)}</strong>` : ""
-      }. Welcome to the family!
-    </p>
-    <p style="margin:0 0 14px;">
-      Each day you&rsquo;ll read your assigned chapters and your team leader records your progress in the tracker.
-      The round posters tell you exactly what to read, day by day.
-    </p>
-    <p style="margin:0 0 14px;">Keep your PIN safe and remember: consistency beats intensity. See you at the finish line.</p>
-    <p style="margin:0;">&mdash; ECCF Bible Reading Club</p>`;
-  return { subject, html: shell({ title: "You're registered \uD83C\uDF89", body, trackingUrl, appUrl }) };
+export function welcomeEmail({ name, edition, challengeName, trackingUrl, appUrl, template }) {
+  const challenge = String(challengeName || "ECCF Bible Reading Challenge").trim();
+  const tpl = normalizeEmailTemplates({ welcome: template }).welcome;
+  const vars = {
+    firstName: first(name),
+    name: String(name || "").trim() || "friend",
+    challengeName: challenge,
+    edition: String(edition || "").trim(),
+  };
+  const subject = renderLine(tpl.subject, vars) || `Welcome to the ${challenge}`;
+  const body = renderBody(tpl.body, vars);
+  return {
+    subject,
+    html: shell({ title: renderLine(tpl.heading, vars), body, trackingUrl, appUrl }),
+  };
 }
 
-export function reminderEmail({ name, edition, challengeName, trackingUrl, appUrl, message }) {
-  const subject = `Keep going \u2014 ${challengeName || "ECCF Bible Reading Challenge"}`;
-  const body = `
-    <p style="margin:0 0 14px;">Hi <strong>${esc(first(name))}</strong>,</p>
-    <p style="margin:0 0 14px;">
-      ${message ? esc(message) : `A gentle nudge to keep your reading going${edition ? ` in the <strong>${esc(edition)}</strong> edition` : ""}. Even one chapter today keeps the streak alive.`}
-    </p>
-    <p style="margin:0 0 14px;">Open the tracker, read your chapters, and let your team leader tick them off.</p>
-    <p style="margin:0;">&mdash; ECCF Bible Reading Club</p>`;
-  return { subject, html: shell({ title: "Keep the streak alive", body, trackingUrl, appUrl }) };
+export function reminderEmail({ name, edition, challengeName, trackingUrl, appUrl, message, template }) {
+  const challenge = String(challengeName || "ECCF Bible Reading Challenge").trim();
+  const editionText = String(edition || "").trim();
+  const note = String(message || "").trim();
+  let tpl = normalizeEmailTemplates({ reminder: template }).reminder;
+  // If a one-off note was typed but the editable body no longer has {message},
+  // still deliver the note rather than silently dropping it.
+  if (note && !tpl.body.includes("{message}")) {
+    tpl = { ...tpl, body: `${tpl.body}\n\n${note}` };
+  }
+  const fallbackNudge = `A gentle nudge to keep your reading going${editionText ? ` in the **${editionText}** edition` : ""}. Even one chapter today keeps the streak alive.`;
+  const vars = {
+    firstName: first(name),
+    name: String(name || "").trim() || "friend",
+    challengeName: challenge,
+    edition: editionText,
+    message: note || fallbackNudge,
+  };
+  const subject = renderLine(tpl.subject, vars) || `Keep going — ${challenge}`;
+  const body = renderBody(tpl.body, vars);
+  return {
+    subject,
+    html: shell({ title: renderLine(tpl.heading, vars), body, trackingUrl, appUrl }),
+  };
 }

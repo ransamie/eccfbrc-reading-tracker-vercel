@@ -29,6 +29,17 @@ export async function sendEmailViaBridge({ to, name, subject, html, meta = {} })
   if (!response.ok) {
     throw new Error(`Email bridge failed (${response.status}): ${text.slice(0, 180)}`);
   }
+  // Apps Script web apps answer with HTTP 200 even when they refuse a message,
+  // so the JSON body is what actually tells us whether Gmail accepted it.
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(`Email bridge returned an unexpected response: ${text.slice(0, 180)}`);
+  }
+  if (!data || data.ok !== true) {
+    throw new Error(`Email bridge refused the message: ${String(data?.error || "unknown error").slice(0, 240)}`);
+  }
   return { ok: true, response: text.slice(0, 300) };
 }
 

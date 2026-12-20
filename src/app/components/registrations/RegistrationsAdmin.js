@@ -13,6 +13,7 @@ import {
   Mail,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
   Send,
   Sliders,
@@ -21,6 +22,7 @@ import {
   Users,
 } from "lucide-react";
 import { CHOICE_TYPES, FIELD_TYPES, makeFieldId } from "@/lib/registrations/formSchema";
+import { DEFAULT_EMAIL_TEMPLATES, EMAIL_PLACEHOLDERS } from "@/lib/registrations/emailTemplates";
 import styles from "./RegistrationsAdmin.module.css";
 
 const BATCH_SIZE = 15;
@@ -37,6 +39,9 @@ export default function RegistrationsAdmin() {
   const [formDraft, setFormDraft] = useState(null);
   const [formDirty, setFormDirty] = useState(false);
   const [formSaving, setFormSaving] = useState(false);
+  const [templatesDraft, setTemplatesDraft] = useState(null);
+  const [templatesDirty, setTemplatesDirty] = useState(false);
+  const [templatesSaving, setTemplatesSaving] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -59,6 +64,12 @@ export default function RegistrationsAdmin() {
       .then(res => res.json())
       .then(json => {
         if (json.ok && json.form) setFormDraft(json.form);
+      })
+      .catch(() => {});
+    fetch("/api/registrations/email-templates", { cache: "no-store" })
+      .then(res => res.json())
+      .then(json => {
+        if (json.ok && json.templates) setTemplatesDraft(json.templates);
       })
       .catch(() => {});
   }, [load]);
@@ -199,6 +210,44 @@ export default function RegistrationsAdmin() {
     } finally {
       setFormSaving(false);
     }
+  }
+
+  async function saveTemplates() {
+    if (!templatesDraft) return;
+    setTemplatesSaving(true);
+    setError("");
+    try {
+      const res = await fetch("/api/registrations/email-templates", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ templates: templatesDraft }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error || "Could not save email templates.");
+      setTemplatesDraft(json.templates);
+      setTemplatesDirty(false);
+      setToast({ type: "success", message: "Email templates saved." });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setTemplatesSaving(false);
+    }
+  }
+
+  function patchTemplate(kind, patch) {
+    setTemplatesDraft(draft => ({
+      ...draft,
+      [kind]: { ...draft[kind], ...patch },
+    }));
+    setTemplatesDirty(true);
+  }
+
+  function resetTemplates() {
+    setTemplatesDraft({
+      welcome: { ...DEFAULT_EMAIL_TEMPLATES.welcome },
+      reminder: { ...DEFAULT_EMAIL_TEMPLATES.reminder },
+    });
+    setTemplatesDirty(true);
   }
 
   async function removeRegistration(reg) {
@@ -384,12 +433,80 @@ export default function RegistrationsAdmin() {
 
         <section className={styles.panel}>
           <div className={styles.panelHead}>
+            <h2 className={styles.panelTitle}><Mail size={16} /> Email templates</h2>
+            <div className={styles.sendActions}>
+              <button className={styles.btn} onClick={resetTemplates} disabled={!templatesDraft || templatesSaving}>
+                <RotateCcw size={14} /> Reset to defaults
+              </button>
+              <button className={`${styles.btn} ${styles.btnPrimary}`} onClick={saveTemplates} disabled={!templatesDirty || templatesSaving}>
+                {templatesSaving ? <Loader2 size={14} className={styles.spin} /> : <Save size={14} />} Save templates
+              </button>
+            </div>
+          </div>
+
+          {!templatesDraft ? (
+            <div className={styles.empty}><Loader2 size={22} className={styles.spin} /><span>Loading email templates&hellip;</span></div>
+          ) : (
+            <div className={styles.emailEditor}>
+              <p className={styles.formHint}>
+                Plain text: blank lines start new paragraphs, single new lines stay as line breaks, and <code>**bold**</code> makes text bold. Tokens in braces are filled in per recipient when sent, and changes apply to future emails.
+              </p>
+              <div className={styles.emailGrid}>
+                {["welcome", "reminder"].map(kind => {
+                  const tpl = templatesDraft[kind];
+                  const label = kind === "welcome" ? "Welcome email" : "Reminder email";
+                  const hint = kind === "welcome"
+                    ? "Sent after a new registration and from Welcome to pending."
+                    : "Sent from Reminder to everyone and the row send buttons.";
+                  return (
+                    <div key={kind} className={styles.templateCard}>
+                      <div className={styles.templateHead}>
+                        <strong>{label}</strong>
+                        <span>{hint}</span>
+                      </div>
+                      <label className={styles.miniLabel}>
+                        Subject
+                        <input className={styles.input} value={tpl.subject} onChange={e => patchTemplate(kind, { subject: e.target.value })} />
+                      </label>
+                      <label className={styles.miniLabel}>
+                        Header title
+                        <input className={styles.input} value={tpl.heading} onChange={e => patchTemplate(kind, { heading: e.target.value })} />
+                      </label>
+                      <label className={styles.miniLabel}>
+                        Body
+                        <textarea
+                          className={`${styles.input} ${styles.emailBody}`}
+                          rows={kind === "welcome" ? 10 : 8}
+                          value={tpl.body}
+                          onChange={e => patchTemplate(kind, { body: e.target.value })}
+                        />
+                      </label>
+                      <div className={styles.tokenList} aria-label={`${label} tokens`}>
+                        {EMAIL_PLACEHOLDERS[kind].map(item => (
+                          <span key={item.token} className={styles.token} title={item.label}>{item.token}</span>
+                        ))}
+                      </div>
+                      {kind === "reminder" && (
+                        <p className={styles.tokenNote}>
+                          <code>{"{message}"}</code> becomes the optional note typed in Send emails &mdash; or a gentle nudge mentioning the edition when no note was typed. If you remove it from the body, a typed note is added at the end.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHead}>
             <h2 className={styles.panelTitle}><Send size={16} /> Send emails</h2>
           </div>
           <div className={styles.sendGrid}>
             <input
               className={styles.input}
-              placeholder="Optional note to include in the reminder&hellip;"
+              placeholder="Optional note to include in the reminder (fills {message})…"
               value={reminderMessage}
               onChange={e => setReminderMessage(e.target.value)}
               maxLength={200}
