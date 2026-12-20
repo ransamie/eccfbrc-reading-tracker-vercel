@@ -290,6 +290,10 @@ export default function Home() {
                 </button>
               </form>
             </div>
+            <p style={{ textAlign: "center", marginTop: "1.25rem", fontSize: "0.85rem", color: "var(--text-secondary)" }}>
+              New here?{" "}
+              <a href="/register" style={{ color: "var(--accent)", fontWeight: 600 }}>Register for the challenge</a>
+            </p>
           </>
         )}
       </div>

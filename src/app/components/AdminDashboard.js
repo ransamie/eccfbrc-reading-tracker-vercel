@@ -859,6 +859,13 @@ export default function AdminDashboard({ onLogout }) {
                     <div className="tracker-dropdown-divider" />
                   </div>
 
+                  <div className="tracker-dropdown-header">People &amp; Communication</div>
+                  <a href="/admin/registrations" className="tracker-dropdown-item">
+                    <Users size={15} style={{ color: '#38BDF8' }} />
+                    <span>Registrations &amp; Email</span>
+                  </a>
+                  <div className="tracker-dropdown-divider" />
+
                   <div className="tracker-dropdown-header">Guides & Walkthroughs</div>
                   
                   <button

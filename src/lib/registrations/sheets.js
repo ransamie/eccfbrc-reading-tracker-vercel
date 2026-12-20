@@ -1,0 +1,185 @@
+import { getDatabase } from "@/lib/googleSheets";
+
+const SHEET_TITLE = "Registrations";
+const HEADERS = [
+  "Registration_ID",
+  "Timestamp",
+  "Name",
+  "Email",
+  "Phone",
+  "Team",
+  "Status",
+  "Email_Status",
+  "Welcome_Sent_At",
+  "Last_Email_At",
+  "Reminder_Count",
+  "Opened_At",
+  "Open_Count",
+  "Unsubscribed",
+  "Notes",
+  "Form_Data",
+];
+
+export async function getRegistrationsSheet() {
+  const db = await getDatabase();
+  let sheet = db.sheetsByTitle[SHEET_TITLE];
+  if (!sheet) {
+    sheet = await db.addSheet({ title: SHEET_TITLE, headerValues: HEADERS });
+  } else {
+    await sheet.loadHeaderRow().catch(() => {});
+    // Older sheets predate configurable form fields.
+    if (sheet.headerValues?.length && !sheet.headerValues.includes("Form_Data")) {
+      await sheet.setHeaderRow([...sheet.headerValues, "Form_Data"]).catch(() => {});
+    }
+  }
+  return sheet;
+}
+
+function rowToRegistration(row) {
+  let formData = {};
+  try {
+    formData = JSON.parse(row.get("Form_Data") || "{}") || {};
+  } catch {
+    formData = {};
+  }
+  return {
+    id: row.get("Registration_ID") || "",
+    timestamp: row.get("Timestamp") || "",
+    name: row.get("Name") || "",
+    email: row.get("Email") || "",
+    phone: row.get("Phone") || "",
+    team: row.get("Team") || "",
+    status: row.get("Status") || "Active",
+    emailStatus: row.get("Email_Status") || "",
+    welcomeSentAt: row.get("Welcome_Sent_At") || "",
+    lastEmailAt: row.get("Last_Email_At") || "",
+    reminderCount: Number(row.get("Reminder_Count") || 0),
+    openedAt: row.get("Opened_At") || "",
+    openCount: Number(row.get("Open_Count") || 0),
+    unsubscribed: String(row.get("Unsubscribed") || "").toUpperCase() === "TRUE",
+    notes: row.get("Notes") || "",
+    formData,
+  };
+}
+
+const FIELD_MAP = {
+  name: "Name",
+  email: "Email",
+  phone: "Phone",
+  team: "Team",
+  status: "Status",
+  emailStatus: "Email_Status",
+  welcomeSentAt: "Welcome_Sent_At",
+  lastEmailAt: "Last_Email_At",
+  reminderCount: "Reminder_Count",
+  openedAt: "Opened_At",
+  openCount: "Open_Count",
+  unsubscribed: "Unsubscribed",
+  notes: "Notes",
+  formData: "Form_Data",
+};
+
+export function normalizeEmail(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
+export function normalizePhone(value) {
+  const digits = String(value || "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length === 11 && digits.startsWith("0")) return "234" + digits.slice(1);
+  if (digits.length === 10 && /^[789]/.test(digits)) return "234" + digits;
+  return digits;
+}
+
+export async function listRegistrations() {
+  const sheet = await getRegistrationsSheet();
+  const rows = await sheet.getRows();
+  return rows.map(rowToRegistration).filter(r => r.id);
+}
+
+export async function findRegistration({ email, phone }) {
+  const wantedEmail = normalizeEmail(email);
+  const wantedPhone = normalizePhone(phone);
+  const all = await listRegistrations();
+  return all.find(r => (wantedEmail && normalizeEmail(r.email) === wantedEmail) || (wantedPhone && normalizePhone(r.phone) === wantedPhone)) || null;
+}
+
+export async function getRegistrationById(id) {
+  const all = await listRegistrations();
+  return all.find(r => r.id === id) || null;
+}
+
+export async function createRegistration({ name, email, phone, team = "", source = "web", formData = {} }) {
+  const sheet = await getRegistrationsSheet();
+  const id = `reg_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const now = new Date().toISOString();
+  await sheet.addRow({
+    Registration_ID: id,
+    Timestamp: now,
+    Name: name,
+    Email: normalizeEmail(email),
+    Phone: normalizePhone(phone),
+    Team: team,
+    Status: "Active",
+    Email_Status: "Pending welcome",
+    Welcome_Sent_At: "",
+    Last_Email_At: "",
+    Reminder_Count: 0,
+    Opened_At: "",
+    Open_Count: 0,
+    Unsubscribed: "FALSE",
+    Notes: source,
+    Form_Data: JSON.stringify(formData || {}),
+  });
+  return getRegistrationById(id);
+}
+
+export async function updateRegistration(id, patch) {
+  const sheet = await getRegistrationsSheet();
+  const rows = await sheet.getRows();
+  const row = rows.find(r => r.get("Registration_ID") === id);
+  if (!row) return null;
+  for (const [key, value] of Object.entries(patch)) {
+    const column = FIELD_MAP[key];
+    if (!column) continue;
+    if (key === "formData" && value && typeof value === "object") row.set(column, JSON.stringify(value));
+    else row.set(column, value);
+  }
+  await row.save();
+  return rowToRegistration(row);
+}
+
+export async function deleteRegistration(id) {
+  const sheet = await getRegistrationsSheet();
+  const rows = await sheet.getRows();
+  const row = rows.find(r => r.get("Registration_ID") === id);
+  if (!row) return false;
+  await row.delete();
+  return true;
+}
+
+export async function recordOpen(id) {
+  const sheet = await getRegistrationsSheet();
+  const rows = await sheet.getRows();
+  const row = rows.find(r => r.get("Registration_ID") === id);
+  if (!row) return false;
+  const now = new Date().toISOString();
+  if (!row.get("Opened_At")) row.set("Opened_At", now);
+  row.set("Open_Count", Number(row.get("Open_Count") || 0) + 1);
+  await row.save();
+  return true;
+}
+
+// Reads only Global_Settings \u2014 cheap enough to call from public routes.
+export async function getPublicSettings() {
+  const db = await getDatabase();
+  const sheet = db.sheetsByTitle["Global_Settings"];
+  if (!sheet) return {};
+  const rows = await sheet.getRows();
+  const settings = {};
+  rows.forEach(row => {
+    const key = row.get("Setting_Key");
+    if (key) settings[key] = row.get("Setting_Value");
+  });
+  return settings;
+}
