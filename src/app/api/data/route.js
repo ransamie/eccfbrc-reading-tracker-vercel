@@ -3,6 +3,7 @@ import { fetchGlobalData, fetchLeadersData, fetchEditionsRegistry } from '@/lib/
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
+export const maxDuration = 60;
 
 const normalizeTeamName = (name) => String(name || '').replace(/[^\x00-\x7F]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
 

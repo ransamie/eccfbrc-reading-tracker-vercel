@@ -3,6 +3,7 @@ import { getDatabase } from "@/lib/googleSheets";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const SHEET_TITLE = "Schedule_Plans";
 const HEADERS = ["Plan_ID", "Name", "Source_File", "Total_Days", "Total_Rounds", "Plan_JSON", "Created_At", "Updated_At"];

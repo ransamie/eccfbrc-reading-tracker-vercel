@@ -17,6 +17,26 @@ export default function Home() {
   const [showPin, setShowPin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [dbConnected, setDbConnected] = useState(null); // null = unknown, false = unreachable
+
+  const loadDatabase = async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch("/api/data?type=valid_teams", { cache: "no-store" });
+      if (!res.ok) throw new Error(`server responded ${res.status}`);
+      const data = await res.json();
+      setTeams(Array.isArray(data.validTeams) ? data.validTeams : []);
+      if (data.settings) setAppSettings(data.settings);
+      setDbConnected(true);
+    } catch (err) {
+      console.error("Database connection failed:", err);
+      setDbConnected(false);
+      setError(`Failed to connect to database (${err?.message || "network error"}).`);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -30,22 +50,7 @@ export default function Home() {
       setIsMounted(true);
     }
 
-    fetch("/api/data?type=valid_teams")
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.validTeams) {
-          setTeams(data.validTeams);
-        }
-        if (data.settings) {
-          setAppSettings(data.settings);
-        }
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error(err);
-        setError("Failed to connect to database");
-        setLoading(false);
-      });
+    loadDatabase();
   }, []);
 
   const handleLogin = async (e) => {
@@ -187,9 +192,27 @@ export default function Home() {
                   <div className="mb-3">
                     <label className="label" style={{ fontWeight: "700", fontSize: "1rem", marginBottom: "0.75rem" }}>Select Your Team:</label>
                     {teams.length === 0 ? (
-                      <div style={{ padding: '0.85rem', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '0.5rem', color: '#FCA5A5', fontSize: '0.875rem', lineHeight: '1.4' }}>
-                        No teams registered yet for this edition. Please have the Super Admin register teams in the Admin Settings or upload a member roster.
-                      </div>
+                      dbConnected === false ? (
+                        <div style={{ padding: '0.85rem', background: 'rgba(245, 158, 11, 0.1)', border: '1px solid rgba(245, 158, 11, 0.3)', borderRadius: '0.5rem', color: '#FCD34D', fontSize: '0.875rem', lineHeight: '1.5' }}>
+                          <strong>Database unreachable.</strong> The tracker could not load teams from the server.
+                          Check your connection, then retry.
+                          <div style={{ marginTop: '0.6rem' }}>
+                            <button
+                              type="button"
+                              onClick={loadDatabase}
+                              disabled={loading}
+                              className="btn-primary"
+                              style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}
+                            >
+                              {loading ? 'Retrying…' : 'Retry connection'}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div style={{ padding: '0.85rem', background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '0.5rem', color: '#FCA5A5', fontSize: '0.875rem', lineHeight: '1.4' }}>
+                          No teams registered yet for this edition. Please have the Super Admin register teams in the Admin Settings or upload a member roster.
+                        </div>
+                      )
                     ) : (
                       <select
                         className="input-field"

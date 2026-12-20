@@ -3,6 +3,7 @@ import { fetchGlobalData, getDatabase } from '@/lib/googleSheets';
 
 export const dynamic = 'force-dynamic';
 export const fetchCache = 'force-no-store';
+export const maxDuration = 60;
 
 function parseDevice(userAgent = '') {
   if (!userAgent) return 'Unknown';
