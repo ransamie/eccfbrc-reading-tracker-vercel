@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ClipboardList,
   Download,
   Loader2,
   Mail,
@@ -22,6 +23,12 @@ import styles from "./RegistrationsAdmin.module.css";
 
 const BATCH_SIZE = 15;
 
+const TABS = [
+  { id: "form", label: "Form", icon: ClipboardList },
+  { id: "emails", label: "Emails", icon: Mail },
+  { id: "registrants", label: "Registrants", icon: Users },
+];
+
 export default function RegistrationsAdmin() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -37,6 +44,20 @@ export default function RegistrationsAdmin() {
   const [templatesDraft, setTemplatesDraft] = useState(null);
   const [templatesDirty, setTemplatesDirty] = useState(false);
   const [templatesSaving, setTemplatesSaving] = useState(false);
+  const [activeTab, setActiveTab] = useState("form");
+
+  function handleTabKeyDown(event, index) {
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    let next = index;
+    if (event.key === "ArrowRight") next = (index + 1) % TABS.length;
+    if (event.key === "ArrowLeft") next = (index - 1 + TABS.length) % TABS.length;
+    if (event.key === "Home") next = 0;
+    if (event.key === "End") next = TABS.length - 1;
+    setActiveTab(TABS[next].id);
+    const tab = document.getElementById(`reg-tab-${TABS[next].id}`);
+    if (tab) tab.focus();
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -269,26 +290,54 @@ export default function RegistrationsAdmin() {
           </div>
         )}
 
-        <section className={styles.statsGrid}>
-          <Stat icon={Users} label="Registrants" value={stats.total} />
-          <Stat icon={Mail} label="Welcome sent" value={stats.welcomed} />
-          <Stat icon={Send} label="Reminders" value={stats.reminders} />
-          <Stat icon={CheckCircle2} label="Email opens" value={stats.opens} />
-          <Stat icon={AlertTriangle} label="Unsubscribed" value={stats.unsubscribed} />
-        </section>
+        <div className={styles.tabs} role="tablist" aria-label="Registrations sections">
+          {TABS.map((tab, index) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                id={`reg-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls={`reg-panel-${tab.id}`}
+                tabIndex={active ? 0 : -1}
+                className={`${styles.tab} ${active ? styles.tabActive : ""}`}
+                onClick={() => setActiveTab(tab.id)}
+                onKeyDown={event => handleTabKeyDown(event, index)}
+              >
+                <Icon size={15} aria-hidden="true" />
+                {tab.label}
+                {tab.id === "form" && formDirty ? (
+                  <span className={styles.tabDot} title="Unsaved changes" aria-label="Unsaved changes" role="img" />
+                ) : null}
+                {tab.id === "emails" && templatesDirty ? (
+                  <span className={styles.tabDot} title="Unsaved changes" aria-label="Unsaved changes" role="img" />
+                ) : null}
+                {tab.id === "registrants" ? <span className={styles.tabCount}>{registrations.length}</span> : null}
+              </button>
+            );
+          })}
+        </div>
 
-        <RegistrationFormBuilder
-          draft={formDraft}
-          dirty={formDirty}
-          saving={formSaving}
-          responseCount={registrations.length}
-          onChange={next => {
-            setFormDraft(next);
-            setFormDirty(true);
-          }}
-          onSave={saveForm}
-        />
+        {activeTab === "form" && (
+          <div className={styles.tabPanel} id="reg-panel-form" role="tabpanel" aria-labelledby="reg-tab-form">
+            <RegistrationFormBuilder
+              draft={formDraft}
+              dirty={formDirty}
+              saving={formSaving}
+              onChange={next => {
+                setFormDraft(next);
+                setFormDirty(true);
+              }}
+              onSave={saveForm}
+            />
+          </div>
+        )}
 
+        {activeTab === "emails" && (
+        <div className={styles.tabPanel} id="reg-panel-emails" role="tabpanel" aria-labelledby="reg-tab-emails">
         <section className={styles.panel}>
           <div className={styles.panelHead}>
             <h2 className={styles.panelTitle}><Mail size={16} /> Email templates</h2>
@@ -399,6 +448,18 @@ export default function RegistrationsAdmin() {
             </div>
           )}
         </section>
+        </div>
+        )}
+
+        {activeTab === "registrants" && (
+        <div className={styles.tabPanel} id="reg-panel-registrants" role="tabpanel" aria-labelledby="reg-tab-registrants">
+        <section className={styles.statsGrid} aria-label="Email summary">
+          <Stat icon={Users} label="Registrants" value={stats.total} />
+          <Stat icon={Mail} label="Welcome sent" value={stats.welcomed} />
+          <Stat icon={Send} label="Reminders" value={stats.reminders} />
+          <Stat icon={CheckCircle2} label="Email opens" value={stats.opens} />
+          <Stat icon={AlertTriangle} label="Unsubscribed" value={stats.unsubscribed} />
+        </section>
 
         <section className={styles.panel} id="registrants-section">
           <div className={styles.panelHead}>
@@ -494,6 +555,8 @@ export default function RegistrationsAdmin() {
             </div>
           )}
         </section>
+        </div>
+        )}
       </main>
 
       {toast && (

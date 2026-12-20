@@ -22,7 +22,7 @@ import styles from "./RegistrationFormBuilder.module.css";
 
 const DEFAULT_CHOICE_OPTIONS = ["Option 1", "Option 2"];
 
-export default function RegistrationFormBuilder({ draft, dirty, saving, responseCount = 0, onChange, onSave }) {
+export default function RegistrationFormBuilder({ draft, dirty, saving, onChange, onSave }) {
   const [selectedId, setSelectedId] = useState(null);
   const [dragIndex, setDragIndex] = useState(null);
   const [overIndex, setOverIndex] = useState(null);
@@ -208,14 +208,6 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, response
     }
   }
 
-  function goToResponses() {
-    const section = document.getElementById("registrants-section");
-    if (section) {
-      const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      section.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-    }
-  }
-
   return (
     <section className={styles.editorShell} aria-label="Registration form editor">
       <div className={styles.topbar}>
@@ -246,16 +238,6 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, response
         </div>
       </div>
 
-      <div className={styles.tabRow} role="tablist" aria-label="Form editor sections">
-        <button type="button" role="tab" aria-selected="true" className={`${styles.tab} ${styles.tabActive}`}>
-          Questions
-        </button>
-        <button type="button" role="tab" aria-selected="false" className={styles.tab} onClick={goToResponses}>
-          Responses
-          {responseCount > 0 ? <span className={styles.tabCount}>{responseCount}</span> : null}
-        </button>
-      </div>
-
       {!draft ? (
         <div className={styles.loadingWrap} role="status">
           <Loader2 size={22} className={styles.spin} />
@@ -265,7 +247,6 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, response
         <div className={styles.workspace}>
           <div className={styles.canvas}>
             <div className={`${styles.formCard} ${styles.headerCard}`} onMouseDown={() => setSelectedId(null)}>
-              <div className={styles.colorBand} aria-hidden="true" />
               <div className={styles.headerBody}>
                 <div className={styles.headerBrand}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -345,7 +326,7 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, response
                     onDragOver={event => handleDragOver(event, index)}
                     onDrop={event => handleDrop(event, index)}
                   >
-                    <div className={styles.dragBar}>
+                    <div className={styles.questionTop}>
                       <button
                         type="button"
                         className={styles.dragHandle}
@@ -355,11 +336,8 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, response
                         title="Drag to reorder"
                         aria-label={`Drag ${field.label || "question"} to reorder`}
                       >
-                        <GripHorizontal size={18} />
+                        <GripHorizontal size={16} />
                       </button>
-                    </div>
-
-                    <div className={styles.questionTop}>
                       {field.locked ? (
                         <span className={styles.lockMark} title="Core question">
                           <Lock size={13} />
@@ -570,7 +548,6 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, response
             >
               <Plus size={22} />
             </button>
-            <span className={styles.toolDivider} aria-hidden="true" />
             <button
               type="button"
               className={styles.toolBtn}

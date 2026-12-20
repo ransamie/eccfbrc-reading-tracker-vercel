@@ -85,8 +85,9 @@ tab or the columns: the app reads and writes them by header name.
 
 ### Customising the registration form
 
-The form is not hard-coded. On **Registrations & Email** the **Registration form**
-panel is a Google Forms-style editor that lets an admin:
+The form is not hard-coded. **Registrations & Email** is split into three tabs:
+**Form**, **Emails** and **Registrants**, so each part stays short. On the
+**Form** tab a Google Forms-style editor lets an admin:
 
 - edit the form title, intro text, edition tag and submit-button label inline in
   the form header;
@@ -102,8 +103,8 @@ panel is a Google Forms-style editor that lets an admin:
 `Full name` and `Email address` are locked on: deduplication and welcome emails
 depend on them. The definition is stored in the **Registration_Form** tab, and
 `/register` renders it live. A **Preview** button opens the public form, and
-**Save form** publishes changes. The **Responses** tab jumps down to the
-registrant list.
+**Save form** publishes changes. The **Emails** tab holds the templates and send
+buttons; the **Registrants** tab holds the summary and registrant table.
 
 `/register` uses a light, Google Forms-inspired layout with an ECCF header,
 edition pill and footer so it feels familiar without being a clone.
@@ -116,8 +117,8 @@ the pill.
 
 ### Editing the emails
 
-The **Email templates** panel on **Registrations & Email** edits the copy of
-both emails without touching code:
+The **Email templates** section on the **Emails** tab edits the copy of both
+emails without touching code:
 
 - **Welcome email** - subject, header title and body for the welcome sent after
   registration and from **Welcome to pending**.
