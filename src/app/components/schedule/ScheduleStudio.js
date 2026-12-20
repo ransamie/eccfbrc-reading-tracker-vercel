@@ -452,7 +452,7 @@ export default function ScheduleStudio() {
             <ArrowLeft size={16} />
           </a>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/eccfbrclogo_square.png" alt="ECCF" className={styles.brandLogo} />
+          <img src="/logo.png" alt="ECCF" className={styles.brandLogo} />
           <div>
             <div className={styles.brandTitle}>
               Schedule Studio
