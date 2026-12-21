@@ -828,6 +828,37 @@
   color: #fca5a5;
 }
 
+/* Add question action at the end of the form */
+.addQuestionRow {
+  display: flex;
+  padding: 6px 10px 2px 40px;
+}
+
+.addQuestionBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 0.45rem;
+  background: transparent;
+  color: var(--gf-blue-light);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.addQuestionBtn:hover {
+  background: rgba(96, 165, 250, 0.12);
+  color: var(--gf-blue-soft);
+}
+
+.addQuestionBtn:focus-visible {
+  outline: 2px solid var(--gf-blue-hover);
+  outline-offset: 1px;
+}
+
 /* Submit button preview */
 .submitPreview {
   display: flex;
@@ -942,6 +973,10 @@
   }
 
   .submitPreview {
+    padding-left: 4px;
+  }
+
+  .addQuestionRow {
     padding-left: 4px;
   }
 

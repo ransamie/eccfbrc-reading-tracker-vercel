@@ -74,7 +74,7 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
     patchField(index, patch);
   }
 
-  function addField() {
+  function addField(atEnd = false) {
     const label = "New question";
     const id = makeFieldId("new_question", draft.fields);
     const field = {
@@ -90,7 +90,7 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
       options: [],
     };
     const fields = [...draft.fields];
-    const selectedIndex = draft.fields.findIndex(item => item.id === selectedId);
+    const selectedIndex = atEnd ? -1 : draft.fields.findIndex(item => item.id === selectedId);
     const insertAt = selectedIndex >= 0 ? selectedIndex + 1 : fields.length;
     fields.splice(insertAt, 0, field);
     commit({ ...draft, fields });
@@ -532,6 +532,17 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
               })}
             </div>
 
+            <div className={styles.addQuestionRow}>
+              <button
+                type="button"
+                className={styles.addQuestionBtn}
+                onClick={() => addField(true)}
+                title="Add a question to the end of the form"
+              >
+                <Plus size={18} /> Add question
+              </button>
+            </div>
+
             <div className={styles.submitPreview}>
               <span className={styles.submitPreviewBtn}>{draft.submitLabel || "Submit"}</span>
               <span className={styles.submitPreviewHint}>Button shown at the bottom of the public form</span>
@@ -542,7 +553,7 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
             <button
               type="button"
               className={`${styles.toolBtn} ${styles.toolBtnPrimary}`}
-              onClick={addField}
+              onClick={() => addField(false)}
               title="Add question"
               aria-label="Add question"
             >
