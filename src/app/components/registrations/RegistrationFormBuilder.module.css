@@ -254,6 +254,7 @@
 .formTitleInput {
   display: block;
   width: calc(100% + 12px);
+  min-height: 1.25em;
   margin-left: -6px;
   padding: 3px 6px;
   border: 0;
@@ -261,15 +262,15 @@
   background: transparent;
   color: var(--gf-ink);
   font-size: clamp(1.4rem, 3.2vw, 1.9rem);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.25;
+  overflow-wrap: anywhere;
   outline: none;
 }
 
 .formTitleInput::placeholder,
 .formDescInput::placeholder,
 .settingInput::placeholder,
-.questionTitleInput::placeholder,
 .subInput::placeholder,
 .optionInput::placeholder {
   color: var(--gf-faint);
@@ -300,8 +301,8 @@
   color: var(--gf-muted);
   font-size: 0.84rem;
   line-height: 1.55;
+  overflow-wrap: anywhere;
   outline: none;
-  resize: vertical;
 }
 
 .headerSettings {
@@ -449,25 +450,27 @@
   color: var(--gf-faint);
 }
 
-.questionTitleInput {
+.questionTitleWrap {
   flex: 1 1 200px;
   min-width: 0;
+}
+
+.questionTitleEditor {
   padding: 5px 6px;
-  border: 0;
   border-radius: 0.4rem;
   background: transparent;
   color: var(--gf-ink);
   font-size: 0.9375rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
   outline: none;
 }
 
-.questionTitleInput:hover {
+.questionTitleEditor:hover {
   background: rgba(255, 255, 255, 0.04);
 }
 
-.questionTitleInput:focus {
+.questionTitleEditor:focus {
   background: var(--gf-blue-wash);
   box-shadow: var(--gf-focus-ring);
   outline: none;
@@ -551,7 +554,9 @@
 }
 
 .subInput {
+  display: block;
   width: calc(100% + 10px);
+  min-height: 1.5em;
   margin-left: -5px;
   padding: 4px 5px;
   border: 0;
@@ -560,6 +565,7 @@
   color: var(--gf-ink);
   font-size: 0.75rem;
   line-height: 1.45;
+  overflow-wrap: anywhere;
   outline: none;
 }
 
@@ -887,6 +893,142 @@
   font-size: 0.6875rem;
 }
 
+/* Editable copy for the screen shown after a successful registration */
+.finalScreen {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px 10px 4px;
+}
+
+.finalHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.finalHeading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--gf-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.finalHeading svg {
+  color: var(--gf-blue-light);
+  flex-shrink: 0;
+}
+
+.finalHint {
+  margin: 0;
+  color: var(--gf-faint);
+  font-size: 0.69rem;
+  line-height: 1.5;
+}
+
+.finalHint code {
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(56, 189, 248, 0.1);
+  color: #7dd3fc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.64rem;
+}
+
+.finalGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 18px;
+}
+
+.finalGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.finalGroupTitle {
+  margin: 0;
+  color: var(--gf-blue-light);
+  font-size: 0.69rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.finalField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.finalTitleInput,
+.finalMessageInput {
+  display: block;
+  width: calc(100% + 10px);
+  margin-left: -5px;
+  padding: 5px 5px;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--gf-ink);
+  outline: none;
+}
+
+.finalTitleInput {
+  min-height: 1.5em;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.finalMessageInput {
+  min-height: 4.2em;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--gf-muted);
+}
+
+.finalTitleInput:hover,
+.finalMessageInput:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.finalTitleInput:focus,
+.finalMessageInput:focus {
+  background: var(--gf-blue-wash);
+  box-shadow: var(--gf-focus-ring);
+  outline: none;
+}
+
+.finalNotePreview {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0;
+  color: var(--gf-muted);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.finalNotePreview svg {
+  color: var(--gf-blue-light);
+  flex-shrink: 0;
+}
+
+.finalNoteFixed {
+  color: var(--gf-faint);
+  font-size: 0.65rem;
+}
+
 /* Loading */
 .loadingWrap {
   display: flex;
@@ -910,9 +1052,14 @@
 }
 
 @media (max-width: 900px) {
-  .subGrid {
+  .subGrid,
+  .finalGrid {
     grid-template-columns: minmax(0, 1fr);
     gap: 6px;
+  }
+
+  .finalGrid {
+    gap: 12px;
   }
 }
 
@@ -948,7 +1095,7 @@
     padding: 8px 4px 10px;
   }
 
-  .questionTitleInput {
+  .questionTitleWrap {
     flex: 1 1 180px;
   }
 
@@ -974,6 +1121,11 @@
 
   .submitPreview {
     padding-left: 4px;
+  }
+
+  .finalScreen {
+    padding-left: 4px;
+    padding-right: 4px;
   }
 
   .addQuestionRow {

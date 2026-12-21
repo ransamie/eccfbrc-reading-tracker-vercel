@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  CheckCircle2,
   ChevronDown,
   ClipboardList,
   Copy,
@@ -11,13 +12,24 @@ import {
   GripHorizontal,
   Loader2,
   Lock,
+  MessageSquareText,
   Plus,
   Save,
   Trash2,
   Type,
   X,
 } from "lucide-react";
-import { CHOICE_TYPES, FIELD_TYPES, makeFieldId } from "@/lib/registrations/formSchema";
+import {
+  CHOICE_TYPES,
+  DEFAULT_FORM_SCHEMA,
+  DESCRIPTION_MAX,
+  FIELD_TYPES,
+  HELP_MAX,
+  SUCCESS_MESSAGE_MAX,
+  makeFieldId,
+} from "@/lib/registrations/formSchema";
+import { normalizeRichValue, richTextToPlain } from "@/lib/registrations/richText";
+import RichTextEditor from "./RichTextEditor";
 import styles from "./RegistrationFormBuilder.module.css";
 
 const DEFAULT_CHOICE_OPTIONS = ["Option 1", "Option 2"];
@@ -33,11 +45,13 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
 
   useEffect(() => {
     if (!focusId) return;
-    const input = fieldTitleRefs.current.get(focusId);
-    if (input) {
-      input.focus();
-      input.select();
-      input.scrollIntoView({ block: "nearest" });
+    const editor = fieldTitleRefs.current.get(focusId);
+    if (editor) {
+      if (editor.focusAndSelect) editor.focusAndSelect();
+      else {
+        editor.focus();
+        editor.select?.();
+      }
     }
     setFocusId(null);
   }, [focusId, draft]);
@@ -52,6 +66,10 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
 
   function patchMeta(patch) {
     commit({ ...draft, ...patch });
+  }
+
+  function patchSuccess(patch) {
+    commit({ ...draft, success: { ...(draft.success || {}), ...patch } });
   }
 
   function patchField(index, patch) {
@@ -101,10 +119,15 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
   function duplicateField(index) {
     const source = draft.fields[index];
     const id = makeFieldId(`${source.id}_copy`, draft.fields);
+    const label = normalizeRichValue(`${source.label || "Question"} (copy)`, {
+      multiline: false,
+      allowLists: false,
+      maxChars: 120,
+    });
     const copy = {
       ...source,
       id,
-      label: `${source.label || "Question"} (copy)`.slice(0, 120),
+      label,
       core: undefined,
       locked: false,
       options: Array.isArray(source.options) ? [...source.options] : [],
@@ -203,10 +226,15 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
   function focusHeader() {
     setSelectedId(null);
     if (titleRef.current) {
-      titleRef.current.focus();
-      titleRef.current.select();
+      if (titleRef.current.focusAndSelect) titleRef.current.focusAndSelect();
+      else {
+        titleRef.current.focus();
+        titleRef.current.select?.();
+      }
     }
   }
+
+  const success = { ...DEFAULT_FORM_SCHEMA.success, ...(draft?.success || {}) };
 
   return (
     <section className={styles.editorShell} aria-label="Registration form editor">
@@ -253,23 +281,28 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
                   <img src="/logo.png" alt="" className={styles.headerLogo} />
                   <span>ECCF Bible Reading Club</span>
                 </div>
-                <input
+                <RichTextEditor
                   ref={titleRef}
-                  className={styles.formTitleInput}
-                  value={draft.title}
-                  onChange={e => patchMeta({ title: e.target.value })}
+                  className={styles.titleField}
+                  editorClassName={styles.formTitleInput}
+                  value={draft.title || ""}
+                  onChange={html => patchMeta({ title: html })}
                   placeholder="Form title"
-                  aria-label="Form title"
-                  maxLength={120}
+                  ariaLabel="Form title"
+                  multiline={false}
+                  allowLists={false}
+                  maxChars={120}
                 />
-                <textarea
-                  className={styles.formDescInput}
-                  value={draft.description}
-                  onChange={e => patchMeta({ description: e.target.value })}
+                <RichTextEditor
+                  className={styles.descriptionField}
+                  editorClassName={styles.formDescInput}
+                  value={draft.description || ""}
+                  onChange={html => patchMeta({ description: html })}
                   placeholder="Form description"
-                  aria-label="Form description"
-                  rows={2}
-                  maxLength={400}
+                  ariaLabel="Form description"
+                  multiline
+                  allowLists
+                  maxChars={DESCRIPTION_MAX}
                 />
 
                 <div className={styles.headerSettings}>
@@ -295,8 +328,9 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
                   </label>
                 </div>
                 <p className={styles.headerHint}>
-                  The edition tag sits at the top of <code>/register</code> and in welcome/reminder emails.
-                  Clear it to hide the pill.
+                  Click a field to reveal its formatting toolbar: bold, italic, underline, links, lists and
+                  remove formatting. The edition tag sits at the top of <code>/register</code> and in
+                  welcome/reminder emails; clear it to hide the pill.
                 </p>
                 <p className={styles.requiredNote}>
                   <span aria-hidden="true">*</span> Indicates required question
@@ -311,6 +345,7 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
                 const showPlaceholder = !isChoice && field.type !== "checkbox";
                 const dropTarget =
                   dragIndex !== null && overIndex === index && dragIndex !== index ? styles.questionDropTarget : "";
+                const plainLabel = richTextToPlain(field.label) || `question ${index + 1}`;
 
                 return (
                   <article
@@ -334,7 +369,7 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
                         onDragStart={event => handleDragStart(event, index)}
                         onDragEnd={handleDragEnd}
                         title="Drag to reorder"
-                        aria-label={`Drag ${field.label || "question"} to reorder`}
+                        aria-label={`Drag ${plainLabel} to reorder`}
                       >
                         <GripHorizontal size={16} />
                       </button>
@@ -343,17 +378,20 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
                           <Lock size={13} />
                         </span>
                       ) : null}
-                      <input
+                      <RichTextEditor
                         ref={el => {
                           if (el) fieldTitleRefs.current.set(field.id, el);
                           else fieldTitleRefs.current.delete(field.id);
                         }}
-                        className={styles.questionTitleInput}
-                        value={field.label}
-                        onChange={e => patchField(index, { label: e.target.value })}
+                        className={styles.questionTitleWrap}
+                        editorClassName={styles.questionTitleEditor}
+                        value={field.label || ""}
+                        onChange={html => patchField(index, { label: html })}
                         placeholder="Question"
-                        aria-label={`Question ${index + 1}`}
-                        maxLength={120}
+                        ariaLabel={`Question ${index + 1}`}
+                        multiline={false}
+                        allowLists={false}
+                        maxChars={120}
                       />
                       <div className={styles.typeSelectWrap}>
                         <select
@@ -361,7 +399,7 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
                           value={field.type}
                           onChange={e => changeType(index, e.target.value)}
                           disabled={field.locked}
-                          aria-label={`Question type for ${field.label || `question ${index + 1}`}`}
+                          aria-label={`Question type for ${plainLabel}`}
                         >
                           {FIELD_TYPES.map(type => (
                             <option key={type.id} value={type.id}>{type.label}</option>
@@ -372,16 +410,19 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
                     </div>
 
                     <div className={`${styles.subGrid} ${showPlaceholder ? "" : styles.subGridSingle}`}>
-                      <label className={styles.subField}>
+                      <div className={styles.subField}>
                         <span className={styles.subLabel}>Description</span>
-                        <input
-                          className={styles.subInput}
-                          placeholder="Optional helper text"
+                        <RichTextEditor
+                          editorClassName={styles.subInput}
                           value={field.help || ""}
-                          onChange={e => patchField(index, { help: e.target.value })}
-                          maxLength={200}
+                          onChange={html => patchField(index, { help: html })}
+                          placeholder="Optional helper text"
+                          ariaLabel={`Description for ${plainLabel}`}
+                          multiline
+                          allowLists
+                          maxChars={HELP_MAX}
                         />
-                      </label>
+                      </div>
                       {showPlaceholder ? (
                         <label className={styles.subField}>
                           <span className={styles.subLabel}>Placeholder</span>
@@ -410,7 +451,7 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
                                 value={option}
                                 placeholder={`Option ${optionIndex + 1}`}
                                 onChange={e => updateOption(index, optionIndex, e.target.value)}
-                                aria-label={`Option ${optionIndex + 1} for ${field.label || `question ${index + 1}`}`}
+                                aria-label={`Option ${optionIndex + 1} for ${plainLabel}`}
                                 maxLength={80}
                               />
                               <button
@@ -546,6 +587,96 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
             <div className={styles.submitPreview}>
               <span className={styles.submitPreviewBtn}>{draft.submitLabel || "Submit"}</span>
               <span className={styles.submitPreviewHint}>Button shown at the bottom of the public form</span>
+            </div>
+
+            <div className={styles.finalScreen}>
+              <div className={styles.finalHeader}>
+                <h2 className={styles.finalHeading}>
+                  <MessageSquareText size={16} aria-hidden="true" /> Final screen
+                </h2>
+                <p className={styles.finalHint}>
+                  Shown after someone registers. Use <code>{"{name}"}</code> for the registrant&rsquo;s name and{" "}
+                  <code>{"{email}"}</code> for their email. Format text with the toolbar on any field.
+                </p>
+              </div>
+              <div className={styles.finalGrid}>
+                <div className={styles.finalGroup}>
+                  <h3 className={styles.finalGroupTitle}>New registration</h3>
+                  <div className={styles.finalField}>
+                    <span className={styles.subLabel}>Title</span>
+                    <RichTextEditor
+                      editorClassName={styles.finalTitleInput}
+                      value={success.title || ""}
+                      onChange={html => patchSuccess({ title: html })}
+                      placeholder="Your response has been recorded"
+                      ariaLabel="Final screen title"
+                      multiline={false}
+                      allowLists={false}
+                      maxChars={120}
+                    />
+                  </div>
+                  <div className={styles.finalField}>
+                    <span className={styles.subLabel}>Message with welcome email</span>
+                    <RichTextEditor
+                      editorClassName={styles.finalMessageInput}
+                      value={success.message || ""}
+                      onChange={html => patchSuccess({ message: html })}
+                      placeholder="Welcome aboard, {name}. A welcome email is on its way to {email}."
+                      ariaLabel="Final screen message when the welcome email is sent"
+                      multiline
+                      allowLists
+                      maxChars={SUCCESS_MESSAGE_MAX}
+                    />
+                  </div>
+                  <div className={styles.finalField}>
+                    <span className={styles.subLabel}>Message if email isn&rsquo;t sent</span>
+                    <RichTextEditor
+                      editorClassName={styles.finalMessageInput}
+                      value={success.noEmailMessage || ""}
+                      onChange={html => patchSuccess({ noEmailMessage: html })}
+                      placeholder="Welcome aboard, {name}. Your registration is saved; your team leader will reach out with the next steps."
+                      ariaLabel="Final screen message when the welcome email is not sent"
+                      multiline
+                      allowLists
+                      maxChars={SUCCESS_MESSAGE_MAX}
+                    />
+                  </div>
+                </div>
+                <div className={styles.finalGroup}>
+                  <h3 className={styles.finalGroupTitle}>Already registered</h3>
+                  <div className={styles.finalField}>
+                    <span className={styles.subLabel}>Title</span>
+                    <RichTextEditor
+                      editorClassName={styles.finalTitleInput}
+                      value={success.alreadyTitle || ""}
+                      onChange={html => patchSuccess({ alreadyTitle: html })}
+                      placeholder="You're already registered"
+                      ariaLabel="Already registered screen title"
+                      multiline={false}
+                      allowLists={false}
+                      maxChars={120}
+                    />
+                  </div>
+                  <div className={styles.finalField}>
+                    <span className={styles.subLabel}>Message</span>
+                    <RichTextEditor
+                      editorClassName={styles.finalMessageInput}
+                      value={success.alreadyMessage || ""}
+                      onChange={html => patchSuccess({ alreadyMessage: html })}
+                      placeholder="We already have a registration for {name}. You're all set."
+                      ariaLabel="Already registered screen message"
+                      multiline
+                      allowLists
+                      maxChars={SUCCESS_MESSAGE_MAX}
+                    />
+                  </div>
+                </div>
+              </div>
+              <p className={styles.finalNotePreview}>
+                <CheckCircle2 size={14} aria-hidden="true" />
+                <span>You can close this page now.</span>
+                <span className={styles.finalNoteFixed}>Always shown on the final screen</span>
+              </p>
             </div>
           </div>
 

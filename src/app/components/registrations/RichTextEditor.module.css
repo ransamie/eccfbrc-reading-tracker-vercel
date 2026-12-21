@@ -1,0 +1,221 @@
+/* Shared contentEditable rich-text field for the dark admin builder.
+   Toolbar and link popover use the same flat navy surfaces as the editor. */
+
+.root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+}
+
+.editor {
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  cursor: text;
+}
+
+.editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--gf-faint, #64748b);
+  pointer-events: none;
+}
+
+.editor b,
+.editor strong {
+  font-weight: 700;
+}
+
+.editor i,
+.editor em {
+  font-style: italic;
+}
+
+.editor u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.editor a {
+  color: var(--gf-blue-light, #60a5fa);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.editor ul,
+.editor ol {
+  margin: 4px 0;
+  padding-left: 1.35em;
+}
+
+.editor ul {
+  list-style: disc;
+}
+
+.editor ol {
+  list-style: decimal;
+}
+
+.editor li {
+  margin: 1px 0;
+}
+
+.editor li::marker {
+  color: var(--gf-muted, #9ca3af);
+}
+
+.editor div,
+.editor p {
+  margin: 0;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 1px;
+  max-width: 100%;
+  padding: 2px;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.toolButton {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--gf-muted, #9ca3af);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.toolButton:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--gf-ink, #f9fafb);
+}
+
+.toolButton:focus-visible {
+  outline: 2px solid var(--gf-blue-hover, #3b82f6);
+  outline-offset: 1px;
+}
+
+.toolButton.toolActive {
+  background: rgba(37, 99, 235, 0.24);
+  color: #bfdbfe;
+}
+
+.toolButton.toolActive:hover {
+  background: rgba(37, 99, 235, 0.34);
+}
+
+.linkRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  align-self: flex-start;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.linkInput {
+  flex: 1 1 190px;
+  min-width: 150px;
+  max-width: 100%;
+  padding: 5px 7px;
+  border: 0;
+  border-radius: 0.35rem;
+  background: rgba(15, 23, 42, 0.72);
+  color: var(--gf-ink, #f9fafb);
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  outline: none;
+}
+
+.linkInput::placeholder {
+  color: var(--gf-faint, #64748b);
+  opacity: 1;
+}
+
+.linkInput:focus {
+  box-shadow: var(--gf-focus-ring, 0 0 0 2px rgba(59, 130, 246, 0.45));
+}
+
+.linkButton {
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--gf-blue-light, #60a5fa);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.linkButton:hover {
+  background: rgba(96, 165, 250, 0.12);
+  color: var(--gf-blue-soft, #93c5fd);
+}
+
+.linkButton:focus-visible {
+  outline: 2px solid var(--gf-blue-hover, #3b82f6);
+  outline-offset: 1px;
+}
+
+.linkButtonPrimary {
+  background: rgba(37, 99, 235, 0.22);
+  color: #bfdbfe;
+}
+
+.linkClose {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--gf-faint, #64748b);
+  cursor: pointer;
+}
+
+.linkClose:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--gf-ink, #f9fafb);
+}
+
+.linkClose:focus-visible {
+  outline: 2px solid var(--gf-blue-hover, #3b82f6);
+  outline-offset: 1px;
+}
+
+.linkError {
+  flex-basis: 100%;
+  margin: 0 2px 1px;
+  color: #fca5a5;
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolButton,
+  .linkButton {
+    transition: none;
+  }
+}

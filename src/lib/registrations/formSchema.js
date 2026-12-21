@@ -1,6 +1,8 @@
 // The registration form is data-driven: admins edit this schema from the
 // Registrations & Email screen and /register renders whatever is configured.
 
+import { normalizeRichValue, richTextToPlain } from "./richText";
+
 export const FIELD_TYPES = [
   { id: "text", label: "Short answer" },
   { id: "textarea", label: "Paragraph" },
@@ -19,11 +21,24 @@ export const CORE_FIELD_IDS = ["first_name", "last_name", "email", "phone"];
 const LOCKED_CORE_IDS = ["first_name", "last_name", "email"];
 const LEGACY_NAME_ID = "name";
 
+export const DEFAULT_SUCCESS_SCREEN = {
+  title: "Your response has been recorded",
+  message: "Welcome aboard, {name}. A welcome email is on its way to {email}.",
+  noEmailMessage: "Welcome aboard, {name}. Your registration is saved; your team leader will reach out with the next steps.",
+  alreadyTitle: "You're already registered",
+  alreadyMessage: "We already have a registration for {name}. You're all set.",
+};
+
+export const DESCRIPTION_MAX = 5000;
+export const HELP_MAX = 500;
+export const SUCCESS_MESSAGE_MAX = 2000;
+
 export const DEFAULT_FORM_SCHEMA = {
   edition: "📖 New Reading Edition",
   title: "Join the Reading Challenge",
   description: "Fill this in once and you'll get a welcome email with everything you need.",
   submitLabel: "Register",
+  success: DEFAULT_SUCCESS_SCREEN,
   fields: [
     { id: "first_name", core: "first_name", type: "text", label: "First name", placeholder: "e.g. Joy", required: true, enabled: true, locked: true, options: [] },
     { id: "last_name", core: "last_name", type: "text", label: "Last name", placeholder: "e.g. Idanesi", required: true, enabled: true, locked: true, options: [] },
@@ -46,13 +61,16 @@ export function normalizeField(field, index = 0) {
   const options = CHOICE_TYPES.has(type)
     ? (Array.isArray(field.options) ? field.options : String(field.options || "").split(",")).map(o => clean(o, 80)).filter(Boolean)
     : [];
+  const label = normalizeRichValue(field.label, { multiline: false, allowLists: false, maxChars: 120 })
+    || `Question ${index + 1}`;
+  const help = normalizeRichValue(field.help, { multiline: true, allowLists: true, maxChars: HELP_MAX });
   return {
     id,
     core: CORE_FIELD_IDS.includes(field.core) ? field.core : field.core === LEGACY_NAME_ID ? LEGACY_NAME_ID : undefined,
     type,
-    label: clean(field.label, 120) || `Question ${index + 1}`,
+    label,
     placeholder: clean(field.placeholder, 160),
-    help: clean(field.help, 200),
+    help,
     required: Boolean(field.required),
     enabled: field.enabled !== false,
     locked: Boolean(field.locked),
@@ -149,6 +167,29 @@ function dedupeFieldIds(fields) {
   });
 }
 
+function hasValue(source, key) {
+  return Object.prototype.hasOwnProperty.call(source, key) && source[key] !== undefined && source[key] !== null;
+}
+
+function normalizeSuccessScreen(raw) {
+  const base = raw && typeof raw === "object" ? raw : {};
+  const title = key => normalizeRichValue(
+    hasValue(base, key) ? base[key] : DEFAULT_SUCCESS_SCREEN[key],
+    { multiline: false, allowLists: false, maxChars: 120 }
+  );
+  const message = key => normalizeRichValue(
+    hasValue(base, key) ? base[key] : DEFAULT_SUCCESS_SCREEN[key],
+    { multiline: true, allowLists: true, maxChars: SUCCESS_MESSAGE_MAX }
+  );
+  return {
+    title: title("title"),
+    message: message("message"),
+    noEmailMessage: message("noEmailMessage"),
+    alreadyTitle: title("alreadyTitle"),
+    alreadyMessage: message("alreadyMessage"),
+  };
+}
+
 export function normalizeSchema(raw) {
   const base = raw && typeof raw === "object" ? raw : {};
   const incoming = Array.isArray(base.fields) && base.fields.length ? base.fields : DEFAULT_FORM_SCHEMA.fields;
@@ -161,11 +202,23 @@ export function normalizeSchema(raw) {
     ? DEFAULT_FORM_SCHEMA.edition
     : clean(base.edition, 120);
 
+  const title = normalizeRichValue(
+    hasValue(base, "title") ? base.title : DEFAULT_FORM_SCHEMA.title,
+    { multiline: false, allowLists: false, maxChars: 120 }
+  ) || normalizeRichValue(DEFAULT_FORM_SCHEMA.title, { multiline: false, allowLists: false, maxChars: 120 });
+
+  // An explicitly empty description hides it on /register; only a missing
+  // description falls back to the default copy.
+  const description = hasValue(base, "description")
+    ? normalizeRichValue(base.description, { multiline: true, allowLists: true, maxChars: DESCRIPTION_MAX })
+    : normalizeRichValue(DEFAULT_FORM_SCHEMA.description, { multiline: true, allowLists: true, maxChars: DESCRIPTION_MAX });
+
   return {
     edition,
-    title: clean(base.title, 120) || DEFAULT_FORM_SCHEMA.title,
-    description: clean(base.description, 400) || DEFAULT_FORM_SCHEMA.description,
+    title,
+    description,
     submitLabel: clean(base.submitLabel, 40) || DEFAULT_FORM_SCHEMA.submitLabel,
+    success: normalizeSuccessScreen(base.success),
     fields,
   };
 }
@@ -211,20 +264,21 @@ export function validateValues(schema, values = {}) {
 
   for (const field of schema.fields.filter(f => f.enabled)) {
     const raw = values[field.id];
+    const label = richTextToPlain(field.label) || "Question";
 
     if (field.type === "checkbox") {
       const checked = raw === true || raw === "true" || raw === "on";
-      if (field.required && !checked) errors.push(`${field.label} must be checked.`);
+      if (field.required && !checked) errors.push(`${label} must be checked.`);
       if (checked) cleanValues[field.id] = true;
       continue;
     }
 
     if (field.type === "checkboxes") {
       const list = (Array.isArray(raw) ? raw : raw ? [raw] : []).map(v => clean(v, 300)).filter(Boolean);
-      if (field.required && !list.length) errors.push(`${field.label}: choose at least one option.`);
+      if (field.required && !list.length) errors.push(`${label}: choose at least one option.`);
       for (const item of list) {
         if (field.options.length && !field.options.includes(item) && !field.allowOther) {
-          errors.push(`${field.label}: "${item}" is not a valid option.`);
+          errors.push(`${label}: "${item}" is not a valid option.`);
         }
       }
       if (list.length) cleanValues[field.id] = list;
@@ -233,15 +287,15 @@ export function validateValues(schema, values = {}) {
 
     const value = clean(raw, 500);
     if (field.required && !value) {
-      errors.push(`${field.label} is required.`);
+      errors.push(`${label} is required.`);
       continue;
     }
     if (!value) continue;
 
-    if (field.type === "email" && !EMAIL_RE.test(value)) errors.push(`${field.label} must be a valid email address.`);
-    if (field.type === "number" && Number.isNaN(Number(value))) errors.push(`${field.label} must be a number.`);
+    if (field.type === "email" && !EMAIL_RE.test(value)) errors.push(`${label} must be a valid email address.`);
+    if (field.type === "number" && Number.isNaN(Number(value))) errors.push(`${label} must be a number.`);
     if ((field.type === "select" || field.type === "radio") && field.options.length && !field.options.includes(value) && !field.allowOther) {
-      errors.push(`${field.label}: "${value}" is not a valid option.`);
+      errors.push(`${label}: "${value}" is not a valid option.`);
     }
     cleanValues[field.id] = value;
   }

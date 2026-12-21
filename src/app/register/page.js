@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
-import { composeFullName, resolveOtherValues } from "@/lib/registrations/formSchema";
+import { DEFAULT_SUCCESS_SCREEN, composeFullName, resolveOtherValues } from "@/lib/registrations/formSchema";
+import { fillRichTokens, richTextToPlain, sanitizeRichHtml } from "@/lib/registrations/richText";
 import styles from "./register.module.css";
 
 const FOOTER_NOTE = "We only use these details for the reading challenge.";
+const LOAD_ERROR = "The registration form could not be loaded. Please refresh and try again.";
 
 export default function RegisterPage() {
   const [schema, setSchema] = useState(null);
@@ -27,10 +29,10 @@ export default function RegisterPage() {
           });
           setValues(initial);
         } else {
-          setSchemaError("The registration form could not be loaded. Please refresh and try again.");
+          setSchemaError(LOAD_ERROR);
         }
       })
-      .catch(() => setSchemaError("The registration form could not be loaded. Please refresh and try again."));
+      .catch(() => setSchemaError(LOAD_ERROR));
   }, []);
 
   const setValue = (id, value) => setValues(v => ({ ...v, [id]: value }));
@@ -60,45 +62,29 @@ export default function RegisterPage() {
     }
   };
 
-  const edition = schema?.edition || "";
   const fields = schema?.fields?.filter(f => f.enabled) || [];
   const emailValue = values.email || "";
   const displayName = result?.name || composeFullName(values);
-  const title = schema?.title || "Join the Reading Challenge";
-  const description = schema?.description || "Fill this in once and you'll get a welcome email with everything you need.";
 
   return (
     <div className={styles.page}>
       <main className={styles.shell}>
-        <FormHeader
-          title={title}
-          description={description}
-          edition={edition}
-          showRequired={status !== "done" && Boolean(schema) && !schemaError}
-        />
+        {schema ? (
+          <FormHeader
+            title={schema.title || ""}
+            description={schema.description || ""}
+            edition={schema.edition || ""}
+            showRequired={status !== "done" && !schemaError}
+          />
+        ) : null}
 
         {status === "done" ? (
-          <section className={`${styles.card} ${styles.successCard}`} aria-live="polite">
-            <div className={styles.accentBar} aria-hidden="true" />
-            <div className={styles.success}>
-              <div className={styles.successIcon}>
-                <CheckCircle2 size={34} />
-              </div>
-              <h2 className={styles.successTitle}>
-                {result?.alreadyRegistered ? "You're already registered" : "Your response has been recorded"}
-              </h2>
-              <p className={styles.successText}>
-                {result?.alreadyRegistered
-                  ? `We already have a registration for ${displayName}. You're all set.`
-                  : result?.welcomeEmailSent
-                    ? `Welcome aboard, ${displayName}. A welcome email is on its way to ${emailValue}.`
-                    : `Welcome aboard, ${displayName}. Your registration is saved; your team leader will reach out with the next steps.`}
-              </p>
-              <p className={styles.successNote}>
-                <CheckCircle2 size={14} /> You can close this page now.
-              </p>
-            </div>
-          </section>
+          <SuccessCard
+            result={result}
+            schema={schema}
+            displayName={displayName}
+            emailValue={emailValue}
+          />
         ) : !schema ? (
           schemaError ? (
             <div className={`${styles.card} ${styles.statusCard} ${styles.statusError}`} role="alert">
@@ -106,10 +92,13 @@ export default function RegisterPage() {
               <span>{schemaError}</span>
             </div>
           ) : (
-            <div className={`${styles.card} ${styles.statusCard}`} role="status">
-              <Loader2 size={20} className="spin" aria-hidden="true" />
-              <span>Loading form&hellip;</span>
-            </div>
+            <>
+              <LoadingHeader />
+              <div className={`${styles.card} ${styles.statusCard}`} role="status">
+                <Loader2 size={20} className="spin" aria-hidden="true" />
+                <span>Loading form&hellip;</span>
+              </div>
+            </>
           )
         ) : (
           <form className={styles.form} onSubmit={submit} noValidate={false}>
@@ -151,7 +140,28 @@ export default function RegisterPage() {
   );
 }
 
+function LoadingHeader() {
+  return (
+    <section className={`${styles.card} ${styles.headerCard}`} aria-hidden="true">
+      <div className={styles.accentBar} />
+      <div className={styles.headerBody}>
+        <div className={styles.brandRow}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" className={styles.logo} />
+          <span className={styles.brandName}>ECCF Bible Reading Club</span>
+        </div>
+        <div className={`${styles.skeletonBar} ${styles.skeletonTitle}`} />
+        <div className={`${styles.skeletonBar} ${styles.skeletonLine}`} />
+        <div className={`${styles.skeletonBar} ${styles.skeletonLineShort}`} />
+      </div>
+    </section>
+  );
+}
+
 function FormHeader({ title, description, edition, showRequired }) {
+  const titleHtml = sanitizeRichHtml(title, { allowLists: false });
+  const descriptionHtml = sanitizeRichHtml(description);
+
   return (
     <header className={`${styles.card} ${styles.headerCard}`}>
       <div className={styles.accentBar} aria-hidden="true" />
@@ -162,8 +172,18 @@ function FormHeader({ title, description, edition, showRequired }) {
           <span className={styles.brandName}>ECCF Bible Reading Club</span>
           {edition ? <span className={styles.editionPill}>{edition}</span> : null}
         </div>
-        <h1 className={styles.title}>{title}</h1>
-        <p className={styles.description}>{description}</p>
+        {titleHtml ? (
+          <h1
+            className={`${styles.title} ${styles.richContent}`}
+            dangerouslySetInnerHTML={{ __html: titleHtml }}
+          />
+        ) : null}
+        {descriptionHtml ? (
+          <div
+            className={`${styles.description} ${styles.richContent}`}
+            dangerouslySetInnerHTML={{ __html: descriptionHtml }}
+          />
+        ) : null}
         {showRequired ? (
           <p className={styles.requiredNote}>
             <span aria-hidden="true">*</span> Indicates required question
@@ -174,35 +194,106 @@ function FormHeader({ title, description, edition, showRequired }) {
   );
 }
 
+function SuccessCard({ result, schema, displayName, emailValue }) {
+  const success = schema?.success || {};
+  const already = Boolean(result?.alreadyRegistered);
+  const titleTemplate = already
+    ? success.alreadyTitle ?? DEFAULT_SUCCESS_SCREEN.alreadyTitle
+    : success.title ?? DEFAULT_SUCCESS_SCREEN.title;
+  const messageTemplate = already
+    ? success.alreadyMessage ?? DEFAULT_SUCCESS_SCREEN.alreadyMessage
+    : result?.welcomeEmailSent
+      ? success.message ?? DEFAULT_SUCCESS_SCREEN.message
+      : success.noEmailMessage ?? DEFAULT_SUCCESS_SCREEN.noEmailMessage;
+
+  const vars = {
+    name: displayName || "",
+    email: emailValue || "",
+  };
+  const titleHtml = sanitizeRichHtml(fillRichTokens(titleTemplate, vars), { allowLists: false });
+  const messageHtml = sanitizeRichHtml(fillRichTokens(messageTemplate, vars));
+
+  return (
+    <section className={`${styles.card} ${styles.successCard}`} aria-live="polite">
+      <div className={styles.accentBar} aria-hidden="true" />
+      <div className={styles.success}>
+        <div className={styles.successIcon}>
+          <CheckCircle2 size={34} aria-hidden="true" />
+        </div>
+        {titleHtml ? (
+          <h2
+            className={`${styles.successTitle} ${styles.richContent}`}
+            dangerouslySetInnerHTML={{ __html: titleHtml }}
+          />
+        ) : null}
+        {messageHtml ? (
+          <div
+            className={`${styles.successText} ${styles.richContent}`}
+            dangerouslySetInnerHTML={{ __html: messageHtml }}
+          />
+        ) : null}
+        <p className={styles.successNote}>
+          <CheckCircle2 size={14} aria-hidden="true" /> You can close this page now.
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function RequiredMark({ show }) {
   if (!show) return null;
   return <span className={styles.required} aria-hidden="true">*</span>;
 }
 
+function FieldLabel({ id, html, required, as: Tag = "div" }) {
+  return (
+    <Tag id={id} className={`${styles.fieldLabel} ${styles.richContent}`}>
+      <span dangerouslySetInnerHTML={{ __html: html }} />
+      <RequiredMark show={required} />
+    </Tag>
+  );
+}
+
 function FieldInput({ field, values, setValue }) {
   const id = `reg-${field.id}`;
+  const labelId = `${id}-label`;
   const value = values[field.id];
   const otherKey = `${field.id}__other`;
   const otherValue = values[otherKey] || "";
   const required = field.required;
-  const help = field.help ? <p className={styles.help}>{field.help}</p> : null;
+  const labelHtml = sanitizeRichHtml(field.label, { allowLists: false }) || "Question";
+  const plainLabel = richTextToPlain(field.label) || "Question";
+  const helpHtml = sanitizeRichHtml(field.help);
+  const help = helpHtml ? (
+    <div
+      className={`${styles.help} ${styles.richContent}`}
+      dangerouslySetInnerHTML={{ __html: helpHtml }}
+    />
+  ) : null;
 
   if (field.type === "checkbox") {
     return (
       <div className={`${styles.card} ${styles.questionCard}`}>
-        <label className={styles.singleCheck}>
+        <div className={styles.singleCheck}>
           <input
+            id={id}
             type="checkbox"
             checked={Boolean(value)}
             onChange={e => setValue(field.id, e.target.checked)}
             required={required}
+            aria-labelledby={labelId}
           />
-          <span>
-            {field.label}
+          <span id={labelId} className={`${styles.singleCheckText} ${styles.richContent}`}>
+            <span dangerouslySetInnerHTML={{ __html: labelHtml }} />
             <RequiredMark show={required} />
           </span>
-        </label>
-        {field.help ? <p className={`${styles.help} ${styles.singleHelp}`}>{field.help}</p> : null}
+        </div>
+        {helpHtml ? (
+          <div
+            className={`${styles.help} ${styles.singleHelp} ${styles.richContent}`}
+            dangerouslySetInnerHTML={{ __html: helpHtml }}
+          />
+        ) : null}
       </div>
     );
   }
@@ -211,10 +302,7 @@ function FieldInput({ field, values, setValue }) {
     return (
       <div className={`${styles.card} ${styles.questionCard}`}>
         <fieldset className={styles.fieldset}>
-          <legend className={styles.fieldLabel}>
-            {field.label}
-            <RequiredMark show={required} />
-          </legend>
+          <FieldLabel as="legend" html={labelHtml} required={required} />
           {help}
           <div className={styles.options}>
             {field.options.map(option => (
@@ -250,7 +338,7 @@ function FieldInput({ field, values, setValue }) {
                       value={otherValue}
                       onChange={e => setValue(otherKey, e.target.value)}
                       required
-                      aria-label={`${field.label} — Other`}
+                      aria-label={`${plainLabel} — Other`}
                       autoFocus
                     />
                   </div>
@@ -269,10 +357,7 @@ function FieldInput({ field, values, setValue }) {
     return (
       <div className={`${styles.card} ${styles.questionCard}`}>
         <fieldset className={styles.fieldset}>
-          <legend className={styles.fieldLabel}>
-            {field.label}
-            <RequiredMark show={required} />
-          </legend>
+          <FieldLabel as="legend" html={labelHtml} required={required} />
           {help}
           <div className={styles.options}>
             {field.options.map(option => {
@@ -299,7 +384,7 @@ function FieldInput({ field, values, setValue }) {
                       value={otherValue}
                       onChange={e => setValue(otherKey, e.target.value)}
                       required
-                      aria-label={`${field.label} — Other`}
+                      aria-label={`${plainLabel} — Other`}
                     />
                   </div>
                 )}
@@ -314,10 +399,7 @@ function FieldInput({ field, values, setValue }) {
   if (field.type === "select") {
     return (
       <div className={`${styles.card} ${styles.questionCard}`}>
-        <label htmlFor={id} className={styles.fieldLabel}>
-          {field.label}
-          <RequiredMark show={required} />
-        </label>
+        <FieldLabel id={labelId} html={labelHtml} required={required} />
         {help}
         <div className={styles.selectWrap}>
           <select
@@ -326,6 +408,7 @@ function FieldInput({ field, values, setValue }) {
             value={value || ""}
             onChange={e => setValue(field.id, e.target.value)}
             required={required}
+            aria-labelledby={labelId}
           >
             <option value="">Select an option&hellip;</option>
             {field.options.map(option => (
@@ -344,7 +427,7 @@ function FieldInput({ field, values, setValue }) {
               value={otherValue}
               onChange={e => setValue(otherKey, e.target.value)}
               required
-              aria-label={`${field.label} — Other`}
+              aria-label={`${plainLabel} — Other`}
             />
           </div>
         )}
@@ -355,10 +438,7 @@ function FieldInput({ field, values, setValue }) {
   if (field.type === "textarea") {
     return (
       <div className={`${styles.card} ${styles.questionCard}`}>
-        <label htmlFor={id} className={styles.fieldLabel}>
-          {field.label}
-          <RequiredMark show={required} />
-        </label>
+        <FieldLabel id={labelId} html={labelHtml} required={required} />
         {help}
         <textarea
           id={id}
@@ -368,6 +448,7 @@ function FieldInput({ field, values, setValue }) {
           value={value || ""}
           onChange={e => setValue(field.id, e.target.value)}
           required={required}
+          aria-labelledby={labelId}
         />
       </div>
     );
@@ -382,10 +463,7 @@ function FieldInput({ field, values, setValue }) {
 
   return (
     <div className={`${styles.card} ${styles.questionCard}`}>
-      <label htmlFor={id} className={styles.fieldLabel}>
-        {field.label}
-        <RequiredMark show={required} />
-      </label>
+      <FieldLabel id={labelId} html={labelHtml} required={required} />
       {help}
       <input
         id={id}
@@ -397,6 +475,7 @@ function FieldInput({ field, values, setValue }) {
         value={value || ""}
         onChange={e => setValue(field.id, e.target.value)}
         required={required}
+        aria-labelledby={labelId}
       />
     </div>
   );

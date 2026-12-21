@@ -105,8 +105,74 @@
   font-size: 0.875rem;
   line-height: 1.55;
   color: #5f6368;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* Rich text rendered from sanitized admin HTML */
+.richContent {
+  overflow-wrap: anywhere;
+}
+
+.richContent b,
+.richContent strong {
+  font-weight: 700;
+  color: inherit;
+}
+
+.richContent i,
+.richContent em {
+  font-style: italic;
+}
+
+.richContent u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.richContent a {
+  color: #1d4ed8;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.richContent a:hover {
+  color: #1e40af;
+}
+
+.richContent a:focus-visible {
+  outline: 2px solid #673ab7;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.richContent ul,
+.richContent ol {
+  margin: 6px 0 2px;
+  padding-left: 1.4em;
+}
+
+.richContent ul {
+  list-style: disc;
+}
+
+.richContent ol {
+  list-style: decimal;
+}
+
+.richContent li {
+  margin: 2px 0;
+  padding-left: 2px;
+}
+
+.richContent div,
+.richContent p {
+  margin: 0;
+}
+
+.richContent > :last-child {
+  margin-bottom: 0;
 }
 
 .requiredNote {
@@ -174,7 +240,11 @@
   font-size: 0.875rem;
   line-height: 1.5;
   color: #202124;
-  cursor: pointer;
+}
+
+.singleCheckText {
+  padding-top: 1px;
+  overflow-wrap: anywhere;
 }
 
 .singleHelp {
@@ -427,6 +497,40 @@
   box-shadow: none;
 }
 
+/* Loading skeleton — keeps the header blank until the schema arrives */
+.skeletonBar {
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e9e3f5 0%, #f5f1fb 50%, #e9e3f5 100%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.5s ease-in-out infinite;
+}
+
+.skeletonTitle {
+  width: 64%;
+  height: 26px;
+  margin: 2px 0 13px;
+}
+
+.skeletonLine {
+  width: 100%;
+  height: 12px;
+  margin-bottom: 9px;
+}
+
+.skeletonLineShort {
+  width: 72%;
+  height: 12px;
+}
+
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+
 /* Loading / load failure */
 .statusCard {
   display: flex;
@@ -492,6 +596,17 @@
   line-height: 1.6;
   color: #5f6368;
   overflow-wrap: anywhere;
+}
+
+.successText ul,
+.successText ol {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 6px auto 0;
+  padding-left: 0;
+  list-style-position: inside;
+  text-align: left;
 }
 
 .successNote {
@@ -571,5 +686,9 @@
   .singleCheck input[type="checkbox"]::before,
   .submitBtn {
     transition: none;
+  }
+
+  .skeletonBar {
+    animation: none;
   }
 }

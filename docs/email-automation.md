@@ -95,9 +95,17 @@ The form is not hard-coded. **Registrations & Email** is split into three tabs:
   hide or delete questions;
 - pick a type per question: short answer, paragraph, multiple choice,
   checkboxes, dropdown, email, phone number, number, date or a single checkbox;
+- format the title, intro text, question text, question descriptions and final
+  screen with Google Forms-style rich text: bold, italic, underline, links,
+  bulleted or numbered lists and remove formatting;
+- edit the final screen shown after registering: the new-registration title,
+  message when the welcome email is sent, fallback message when it isn't, and
+  the already-registered title and message. Use `{name}` and `{email}` tokens
+  for the visitor's details; **You can close this page now.** always stays on
+  the final screen;
 - edit each choice option on its own row, add or remove options, and add an
   **Other** option with free text;
-- set optional description and placeholder text per question;
+- edit each question's optional description and placeholder text;
 - mark questions as required or hidden with the switches on each card.
 
 `First name`, `Last name` and `Email address` are locked on: the app joins the
@@ -111,7 +119,12 @@ button opens the public form, and **Save form** publishes changes. The
 holds the summary and registrant table.
 
 `/register` uses a light, Google Forms-inspired layout with an ECCF header,
-edition pill and footer so it feels familiar without being a clone.
+edition pill and footer so it feels familiar without being a clone. The header
+is blank while the form loads and fills in as soon as the saved form arrives,
+so the default title and description never flash. A cleared intro text or
+question description is simply hidden, and long copy wraps in full. Rich text
+is stored as sanitized HTML in the form schema, so older plain-text descriptions
+and older saved forms keep working and are upgraded on read.
 
 The **Edition tag** is the pill shown at the top of `/register`, and the edition
 named in welcome and reminder emails. It lives on the registration form, not in
