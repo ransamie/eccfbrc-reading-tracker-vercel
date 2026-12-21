@@ -3,11 +3,16 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
 import { DEFAULT_SUCCESS_SCREEN, composeFullName, resolveOtherValues } from "@/lib/registrations/formSchema";
-import { fillRichTokens, richTextToPlain, sanitizeRichHtml } from "@/lib/registrations/richText";
+import { fillRichTokens, linkifyRichHtml, richTextToPlain, sanitizeRichHtml } from "@/lib/registrations/richText";
 import styles from "./register.module.css";
 
 const FOOTER_NOTE = "We only use these details for the reading challenge.";
 const LOAD_ERROR = "The registration form could not be loaded. Please refresh and try again.";
+
+// Sanitizes admin copy and makes bare pasted URLs clickable.
+function richHtml(value, options) {
+  return linkifyRichHtml(sanitizeRichHtml(value, options));
+}
 
 export default function RegisterPage() {
   const [schema, setSchema] = useState(null);
@@ -159,8 +164,8 @@ function LoadingHeader() {
 }
 
 function FormHeader({ title, description, edition, showRequired }) {
-  const titleHtml = sanitizeRichHtml(title, { allowLists: false });
-  const descriptionHtml = sanitizeRichHtml(description);
+  const titleHtml = richHtml(title, { allowLists: false });
+  const descriptionHtml = richHtml(description);
 
   return (
     <header className={`${styles.card} ${styles.headerCard}`}>
@@ -210,8 +215,8 @@ function SuccessCard({ result, schema, displayName, emailValue }) {
     name: displayName || "",
     email: emailValue || "",
   };
-  const titleHtml = sanitizeRichHtml(fillRichTokens(titleTemplate, vars), { allowLists: false });
-  const messageHtml = sanitizeRichHtml(fillRichTokens(messageTemplate, vars));
+  const titleHtml = richHtml(fillRichTokens(titleTemplate, vars), { allowLists: false });
+  const messageHtml = richHtml(fillRichTokens(messageTemplate, vars));
 
   return (
     <section className={`${styles.card} ${styles.successCard}`} aria-live="polite">
@@ -261,9 +266,9 @@ function FieldInput({ field, values, setValue }) {
   const otherKey = `${field.id}__other`;
   const otherValue = values[otherKey] || "";
   const required = field.required;
-  const labelHtml = sanitizeRichHtml(field.label, { allowLists: false }) || "Question";
+  const labelHtml = richHtml(field.label, { allowLists: false }) || "Question";
   const plainLabel = richTextToPlain(field.label) || "Question";
-  const helpHtml = sanitizeRichHtml(field.help);
+  const helpHtml = richHtml(field.help);
   const help = helpHtml ? (
     <div
       className={`${styles.help} ${styles.richContent}`}

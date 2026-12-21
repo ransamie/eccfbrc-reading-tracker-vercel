@@ -240,3 +240,52 @@ export function fillRichTokens(html, vars = {}) {
     return escapeHtml(vars[key] ?? "");
   });
 }
+
+function trimUrlEnd(value) {
+  let url = value;
+  while (/[.,;:!?'"\u201d\u2019\]]$/.test(url)) url = url.slice(0, -1);
+  while (/\)$/.test(url) && (url.match(/\)/g) || []).length > (url.match(/\(/g) || []).length) {
+    url = url.slice(0, -1);
+  }
+  return url;
+}
+
+function linkifyTextSegment(segment) {
+  const pattern = /\b(?:https?:\/\/|www\.)[^\s<]+/gi;
+  let out = "";
+  let last = 0;
+  for (const match of segment.matchAll(pattern)) {
+    const display = trimUrlEnd(match[0]);
+    const href = normalizeLinkHref(decodeHtmlEntities(display));
+    if (!href) continue;
+    out += segment.slice(last, match.index);
+    out += `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${display}</a>`;
+    last = match.index + display.length;
+  }
+  out += segment.slice(last);
+  return out;
+}
+
+// Turns bare URLs in sanitized rich text into links, like Google Forms does,
+// so a pasted link (e.g. a WhatsApp group) is clickable. Existing links are
+// left untouched.
+export function linkifyRichHtml(input) {
+  const html = String(input ?? "");
+  if (!html) return "";
+  let anchorDepth = 0;
+  return html
+    .split(/(<[^>]*>)/)
+    .map(part => {
+      if (!part) return "";
+      if (part.startsWith("<")) {
+        const tag = part.match(/^<\s*(\/?)\s*([a-zA-Z][a-zA-Z0-9:-]*)/);
+        if (tag && tag[2].toLowerCase() === "a") {
+          if (tag[1]) anchorDepth = Math.max(0, anchorDepth - 1);
+          else if (!/\/>$/.test(part)) anchorDepth += 1;
+        }
+        return part;
+      }
+      return anchorDepth > 0 ? part : linkifyTextSegment(part);
+    })
+    .join("");
+}

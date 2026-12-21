@@ -97,7 +97,8 @@ The form is not hard-coded. **Registrations & Email** is split into three tabs:
   checkboxes, dropdown, email, phone number, number, date or a single checkbox;
 - format the title, intro text, question text, question descriptions and final
   screen with Google Forms-style rich text: bold, italic, underline, links,
-  bulleted or numbered lists and remove formatting;
+  bulleted or numbered lists and remove formatting. Bare URLs pasted into any of
+  these fields are made clickable automatically on `/register`;
 - edit the final screen shown after registering: the new-registration title,
   message when the welcome email is sent, fallback message when it isn't, and
   the already-registered title and message. Use `{name}` and `{email}` tokens
