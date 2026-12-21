@@ -30,6 +30,8 @@ Each day you'll read your assigned chapters and your team leader records your pr
 Keep your PIN safe and remember: consistency beats intensity. See you at the finish line.
 
 — ECCF Bible Reading Club`,
+    buttonText: "",
+    buttonUrl: "",
   },
   reminder: {
     subject: "Keep going — {challengeName}",
@@ -41,6 +43,8 @@ Keep your PIN safe and remember: consistency beats intensity. See you at the fin
 Open the tracker, read your chapters, and let your team leader tick them off.
 
 — ECCF Bible Reading Club`,
+    buttonText: "",
+    buttonUrl: "",
   },
 };
 
@@ -62,6 +66,9 @@ export function normalizeEmailTemplates(raw) {
       subject: cleanLine(item.subject, 200) || fallback.subject,
       heading: cleanLine(item.heading, 120) || fallback.heading,
       body: cleanBody(item.body) || fallback.body,
+      // Optional call-to-action button; hidden while the link is empty.
+      buttonText: cleanLine(item.buttonText, 60),
+      buttonUrl: cleanLine(item.buttonUrl, 500),
     };
   }
   return result;

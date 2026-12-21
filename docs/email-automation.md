@@ -160,6 +160,13 @@ original wording into the editor; click **Save templates** to apply. Changes
 affect future sends only. Templates live in the **Registration_Form** sheet
 under the `email_templates` row.
 
+Each email can also show one call-to-action button under the body: fill in
+**Button text** and **Button link** (the button is hidden while the link is
+empty). The link accepts normal web addresses, `mailto:` and `tel:` links, and
+the same tokens as the rest of the email. Registrants do not get access to the
+tracker, so point the button at things like the WhatsApp group or a reading
+guide instead.
+
 ---
 
 ## One-time setup

@@ -1,4 +1,5 @@
 import { normalizeEmailTemplates } from "@/lib/registrations/emailTemplates";
+import { normalizeLinkHref } from "@/lib/registrations/richText";
 
 // Branded HTML emails for registration flows. Inline styles only — email
 // clients strip <style> blocks and often ignore modern CSS. The editable copy
@@ -40,7 +41,16 @@ function renderBody(template, vars) {
     .join("\n    ");
 }
 
-function shell({ title, body, trackingUrl, appUrl }) {
+// Optional call-to-action: rendered as a button only when the admin set a
+// valid link. Button text may use the same tokens as the rest of the email.
+function templateButton(tpl, vars) {
+  const url = normalizeLinkHref(fillTokens(tpl.buttonUrl, vars));
+  if (!url) return null;
+  const text = fillTokens(tpl.buttonText, vars).replace(/\s+/g, " ").trim() || "Open link";
+  return { url, text };
+}
+
+function shell({ title, body, trackingUrl, button }) {
   return `<!doctype html>
 <html>
   <body style="margin:0;padding:0;background:#eef4f8;font-family:Helvetica,Arial,sans-serif;color:#0f172a;">
@@ -59,11 +69,11 @@ function shell({ title, body, trackingUrl, appUrl }) {
                 ${body}
               </td>
             </tr>
-            <tr>
+            ${button ? `<tr>
               <td style="padding:10px 28px 26px 28px;">
-                <a href="${esc(appUrl)}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:8px;">Open the reading tracker</a>
+                <a href="${esc(button.url)}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 18px;border-radius:8px;">${esc(button.text)}</a>
               </td>
-            </tr>
+            </tr>` : ""}
             <tr>
               <td style="padding:16px 28px 22px 28px;border-top:1px solid #e5eef4;font-size:11px;line-height:1.6;color:#64748b;">
                 You are receiving this because you registered for the ECCF Bible Reading Challenge.
@@ -79,7 +89,7 @@ function shell({ title, body, trackingUrl, appUrl }) {
 </html>`;
 }
 
-export function welcomeEmail({ name, edition, challengeName, trackingUrl, appUrl, template }) {
+export function welcomeEmail({ name, edition, challengeName, trackingUrl, template }) {
   const challenge = String(challengeName || "ECCF Bible Reading Challenge").trim();
   const tpl = normalizeEmailTemplates({ welcome: template }).welcome;
   const vars = {
@@ -92,11 +102,11 @@ export function welcomeEmail({ name, edition, challengeName, trackingUrl, appUrl
   const body = renderBody(tpl.body, vars);
   return {
     subject,
-    html: shell({ title: renderLine(tpl.heading, vars), body, trackingUrl, appUrl }),
+    html: shell({ title: renderLine(tpl.heading, vars), body, trackingUrl, button: templateButton(tpl, vars) }),
   };
 }
 
-export function reminderEmail({ name, edition, challengeName, trackingUrl, appUrl, message, template }) {
+export function reminderEmail({ name, edition, challengeName, trackingUrl, message, template }) {
   const challenge = String(challengeName || "ECCF Bible Reading Challenge").trim();
   const editionText = String(edition || "").trim();
   const note = String(message || "").trim();
@@ -118,6 +128,6 @@ export function reminderEmail({ name, edition, challengeName, trackingUrl, appUr
   const body = renderBody(tpl.body, vars);
   return {
     subject,
-    html: shell({ title: renderLine(tpl.heading, vars), body, trackingUrl, appUrl }),
+    html: shell({ title: renderLine(tpl.heading, vars), body, trackingUrl, button: templateButton(tpl, vars) }),
   };
 }

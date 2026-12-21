@@ -21,8 +21,8 @@ export async function sendRegistrationEmail({ registration, kind = "welcome", or
 
   const template =
     kind === "reminder"
-      ? reminderEmail({ name: registration.name, edition, challengeName, trackingUrl, appUrl: base, message, template: copy.reminder })
-      : welcomeEmail({ name: registration.name, edition, challengeName, trackingUrl, appUrl: base, template: copy.welcome });
+      ? reminderEmail({ name: registration.name, edition, challengeName, trackingUrl, message, template: copy.reminder })
+      : welcomeEmail({ name: registration.name, edition, challengeName, trackingUrl, template: copy.welcome });
 
   await sendEmailViaBridge({
     to: registration.email,
