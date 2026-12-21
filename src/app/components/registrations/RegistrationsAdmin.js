@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 import { DEFAULT_EMAIL_TEMPLATES, EMAIL_PLACEHOLDERS } from "@/lib/registrations/emailTemplates";
+import { richTextToPlain } from "@/lib/registrations/richText";
 import RegistrationFormBuilder from "./RegistrationFormBuilder";
 import styles from "./RegistrationsAdmin.module.css";
 
@@ -116,6 +117,36 @@ export default function RegistrationsAdmin() {
       [r.name, r.email, r.phone, r.team, r.emailStatus].some(value => String(value || "").toLowerCase().includes(q))
     );
   }, [registrations, search]);
+
+  // Stored answers are keyed by field id; show the question labels the
+  // registrant actually saw instead of ids like "new_question_2_copy".
+  const fieldLabels = useMemo(() => {
+    const map = new Map();
+    for (const field of formDraft?.fields || []) {
+      map.set(field.id, richTextToPlain(field.label) || field.id);
+    }
+    return map;
+  }, [formDraft]);
+
+  const answerLabel = key => {
+    const isOther = key.endsWith("__other");
+    const base = isOther ? key.slice(0, -"__other".length) : key;
+    const known = fieldLabels.get(base);
+    const pretty = base.replace(/[_-]+/g, " ").trim();
+    const fallback = pretty ? pretty.charAt(0).toUpperCase() + pretty.slice(1) : base;
+    return `${known || fallback}${isOther ? " (other)" : ""}`;
+  };
+
+  const answerEntries = formData => {
+    const order = new Map((formDraft?.fields || []).map((field, index) => [field.id, index]));
+    return Object.entries(formData || {}).sort((a, b) => {
+      const ia = order.has(a[0]) ? order.get(a[0]) : Number.MAX_SAFE_INTEGER;
+      const ib = order.has(b[0]) ? order.get(b[0]) : Number.MAX_SAFE_INTEGER;
+      return ia - ib;
+    });
+  };
+
+  const answersCountLabel = count => `${count} answer${count === 1 ? "" : "s"}`;
 
   const pendingWelcomeIds = () =>
     registrations.filter(r => !r.unsubscribed && r.email && r.emailStatus !== "Welcome sent").map(r => r.id);
@@ -388,6 +419,29 @@ export default function RegistrationsAdmin() {
                           onChange={e => patchTemplate(kind, { body: e.target.value })}
                         />
                       </label>
+                      <div className={styles.buttonFields}>
+                        <label className={styles.miniLabel}>
+                          Button text
+                          <input
+                            className={styles.input}
+                            placeholder="e.g. Join the WhatsApp group"
+                            value={tpl.buttonText}
+                            onChange={e => patchTemplate(kind, { buttonText: e.target.value })}
+                          />
+                        </label>
+                        <label className={styles.miniLabel}>
+                          Button link
+                          <input
+                            className={styles.input}
+                            placeholder="https://&hellip; (leave empty to hide)"
+                            value={tpl.buttonUrl}
+                            onChange={e => patchTemplate(kind, { buttonUrl: e.target.value })}
+                          />
+                        </label>
+                      </div>
+                      <p className={styles.tokenNote}>
+                        The button only appears when a link is set. It renders as a blue button at the bottom of the email.
+                      </p>
                       <div className={styles.tokenList} aria-label={`${label} tokens`}>
                         {EMAIL_PLACEHOLDERS[kind].map(item => (
                           <span key={item.token} className={styles.token} title={item.label}>{item.token}</span>
@@ -510,10 +564,10 @@ export default function RegistrationsAdmin() {
                       <td>
                         {Object.keys(reg.formData || {}).length ? (
                           <details>
-                            <summary className={styles.answersSummary}>{Object.keys(reg.formData).length} answers</summary>
+                            <summary className={styles.answersSummary}>{answersCountLabel(Object.keys(reg.formData).length)}</summary>
                             <div className={styles.answersList}>
-                              {Object.entries(reg.formData).map(([key, value]) => (
-                                <span key={key}><b>{key}:</b> {Array.isArray(value) ? value.join(", ") : String(value)}</span>
+                              {answerEntries(reg.formData).map(([key, value]) => (
+                                <span key={key}><b>{answerLabel(key)}:</b> {Array.isArray(value) ? value.join(", ") : String(value)}</span>
                               ))}
                             </div>
                           </details>
