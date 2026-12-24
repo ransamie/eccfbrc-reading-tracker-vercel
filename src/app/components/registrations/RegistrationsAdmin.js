@@ -628,7 +628,16 @@ export default function RegistrationsAdmin() {
                       {selectedQuestion && (
                         <td>
                           {(() => {
-                            const val = reg.formData?.[selectedQuestion] ?? (["name", "email", "phone", "team"].includes(selectedQuestion) ? reg[selectedQuestion] : undefined);
+                            let val = reg.formData?.[selectedQuestion];
+                            if (val === undefined || val === "") {
+                              if (["name", "email", "phone", "team"].includes(selectedQuestion)) {
+                                val = reg[selectedQuestion];
+                              } else if (selectedQuestion === "first_name" || selectedQuestion === "firstName") {
+                                val = String(reg.name || "").trim().split(/\s+/)[0] || "";
+                              } else if (selectedQuestion === "last_name" || selectedQuestion === "lastName") {
+                                val = String(reg.name || "").trim().split(/\s+/).slice(1).join(" ") || "";
+                              }
+                            }
                             if (val === undefined || val === "") return <span className={styles.muted}>—</span>;
                             return Array.isArray(val) ? val.join(", ") : String(val);
                           })()}
