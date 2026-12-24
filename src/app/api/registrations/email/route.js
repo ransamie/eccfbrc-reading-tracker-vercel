@@ -3,7 +3,7 @@ import { bridgeConfigured } from "@/lib/email/bridge";
 import {
   getPublicSettings,
   listRegistrations,
-  updateRegistration,
+  updateRegistrationsBatch,
 } from "@/lib/registrations/sheets";
 import { getEmailTemplates, getFormSchema } from "@/lib/registrations/forms";
 import { sendRegistrationEmail } from "@/lib/registrations/send";
@@ -49,10 +49,11 @@ export async function POST(request) {
     ]);
     const origin = new URL(request.url).origin;
     const results = [];
+    const patches = [];
 
     for (const registration of batch) {
       try {
-        await sendRegistrationEmail({
+        const patch = await sendRegistrationEmail({
           registration,
           kind: action,
           origin,
@@ -60,16 +61,21 @@ export async function POST(request) {
           message,
           formEdition: form ? form.edition : "",
           templates,
+          skipUpdate: true,
         });
+        patches.push({ id: registration.id, patch });
         results.push({ id: registration.id, name: registration.name, ok: true });
       } catch (error) {
         console.error(`Email (${action}) failed for ${registration.id}:`, error);
         results.push({ id: registration.id, name: registration.name, ok: false, error: String(error.message || error) });
-        await updateRegistration(registration.id, {
-          emailStatus: `Failed: ${String(error.message || error).slice(0, 120)}`,
-        }).catch(() => {});
+        patches.push({
+          id: registration.id,
+          patch: { emailStatus: `Failed: ${String(error.message || error).slice(0, 120)}` },
+        });
       }
     }
+
+    await updateRegistrationsBatch(patches).catch(err => console.error("Batch sheet update failed:", err));
 
     return NextResponse.json({
       ok: true,

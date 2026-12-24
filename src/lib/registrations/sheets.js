@@ -152,6 +152,24 @@ export async function updateRegistration(id, patch) {
   return rowToRegistration(row);
 }
 
+export async function updateRegistrationsBatch(updates = []) {
+  if (!updates.length) return;
+  const byId = new Map(updates.map(u => [u.id, u.patch]));
+  const sheet = await getRegistrationsSheet();
+  const rows = await sheet.getRows();
+  for (const row of rows) {
+    const patch = byId.get(row.get("Registration_ID"));
+    if (!patch) continue;
+    for (const [key, value] of Object.entries(patch)) {
+      const column = FIELD_MAP[key];
+      if (!column) continue;
+      if (key === "formData" && value && typeof value === "object") row.set(column, JSON.stringify(value));
+      else row.set(column, value);
+    }
+    await row.save();
+  }
+}
+
 export async function deleteRegistration(id) {
   const sheet = await getRegistrationsSheet();
   const rows = await sheet.getRows();

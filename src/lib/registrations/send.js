@@ -10,7 +10,7 @@ export function appBaseUrl(origin) {
 
 // Builds the email, sends it through the Apps Script bridge, then records the
 // result on the registration row. Throws if the bridge fails.
-export async function sendRegistrationEmail({ registration, kind = "welcome", origin, settings = {}, message, formEdition, templates }) {
+export async function sendRegistrationEmail({ registration, kind = "welcome", origin, settings = {}, message, formEdition, templates, skipUpdate = false }) {
   const base = appBaseUrl(origin);
   const trackingUrl = base ? `${base}/api/email/open/${signToken(registration.id)}` : "";
   const challengeName = settings.Challenge_Name || "ECCF Bible Reading Challenge";
@@ -37,5 +37,6 @@ export async function sendRegistrationEmail({ registration, kind = "welcome", or
     kind === "reminder"
       ? { lastEmailAt: now, reminderCount: registration.reminderCount + 1, emailStatus: "Reminder sent" }
       : { welcomeSentAt: now, lastEmailAt: now, emailStatus: "Welcome sent" };
+  if (skipUpdate) return patch;
   return updateRegistration(registration.id, patch);
 }
