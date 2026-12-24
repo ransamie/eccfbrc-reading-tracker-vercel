@@ -81,6 +81,9 @@ export async function POST(request) {
     });
   } catch (error) {
     console.error("Send registration email error:", error);
-    return NextResponse.json({ ok: false, error: "Could not send emails." }, { status: 500 });
+    return NextResponse.json(
+      { ok: false, error: error?.message ? `Could not send emails: ${error.message}` : "Could not send emails." },
+      { status: 500 }
+    );
   }
 }
