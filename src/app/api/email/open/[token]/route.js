@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 const GIF = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
 
 export async function GET(request, { params }) {
-  const id = verifyToken(params?.token);
+  const rawToken = params?.token ? decodeURIComponent(params.token) : "";
+  const id = verifyToken(rawToken);
   if (id) {
     await recordOpen(id).catch(error => console.error("Record open failed:", error));
   }

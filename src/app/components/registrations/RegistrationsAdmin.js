@@ -38,6 +38,9 @@ export default function RegistrationsAdmin() {
   const [busy, setBusy] = useState("");
   const [progress, setProgress] = useState(null);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [answersFilter, setAnswersFilter] = useState("all");
+  const [selectedQuestion, setSelectedQuestion] = useState("");
   const [reminderMessage, setReminderMessage] = useState("");
   const [formDraft, setFormDraft] = useState(null);
   const [formDirty, setFormDirty] = useState(false);
@@ -112,11 +115,27 @@ export default function RegistrationsAdmin() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return registrations;
-    return registrations.filter(r =>
-      [r.name, r.email, r.phone, r.team, r.emailStatus].some(value => String(value || "").toLowerCase().includes(q))
-    );
-  }, [registrations, search]);
+    return registrations.filter(r => {
+      if (statusFilter === "opened" && (r.openCount || 0) === 0) return false;
+      if (statusFilter === "unopened" && (r.openCount || 0) > 0) return false;
+      if (statusFilter === "pending" && r.emailStatus === "Welcome sent") return false;
+      if (statusFilter === "welcomed" && r.emailStatus !== "Welcome sent") return false;
+      if (statusFilter === "unsubscribed" && !r.unsubscribed) return false;
+
+      const answerKeys = Object.keys(r.formData || {});
+      if (answersFilter === "has_answers" && answerKeys.length === 0) return false;
+      if (answersFilter === "no_answers" && answerKeys.length > 0) return false;
+
+      if (!q) return true;
+      const baseMatch = [r.name, r.email, r.phone, r.team, r.emailStatus].some(value =>
+        String(value || "").toLowerCase().includes(q)
+      );
+      if (baseMatch) return true;
+      return Object.values(r.formData || {}).some(val =>
+        (Array.isArray(val) ? val.join(" ") : String(val || "")).toLowerCase().includes(q)
+      );
+    });
+  }, [registrations, search, statusFilter, answersFilter]);
 
   // Stored answers are keyed by field id; show the question labels the
   // registrant actually saw instead of ids like "new_question_2_copy".
@@ -150,7 +169,17 @@ export default function RegistrationsAdmin() {
 
   const pendingWelcomeIds = () =>
     registrations.filter(r => !r.unsubscribed && r.email && r.emailStatus !== "Welcome sent").map(r => r.id);
+  const unopenedIds = () =>
+    registrations.filter(r => !r.unsubscribed && r.email && (r.openCount || 0) === 0).map(r => r.id);
   const allRecipientIds = () => registrations.filter(r => !r.unsubscribed && r.email).map(r => r.id);
+
+  const questionOptions = useMemo(() => {
+    const keys = new Set((formDraft?.fields || []).map(f => f.id));
+    for (const r of registrations) {
+      for (const k of Object.keys(r.formData || {})) keys.add(k);
+    }
+    return Array.from(keys).map(key => ({ key, label: answerLabel(key) }));
+  }, [formDraft, registrations]);
 
   async function sendBatch(action, ids) {
     if (!ids.length) {
@@ -482,6 +511,13 @@ export default function RegistrationsAdmin() {
               </button>
               <button
                 className={styles.btn}
+                disabled={Boolean(busy) || !data?.bridgeConfigured || !unopenedIds().length}
+                onClick={() => sendBatch("welcome", unopenedIds())}
+              >
+                {busy === "welcome" ? <Loader2 size={15} className={styles.spin} /> : <RotateCcw size={15} />} Resend to unopened ({unopenedIds().length})
+              </button>
+              <button
+                className={styles.btn}
                 disabled={Boolean(busy) || !data?.bridgeConfigured}
                 onClick={() => sendBatch("reminder", allRecipientIds())}
               >
@@ -517,8 +553,31 @@ export default function RegistrationsAdmin() {
 
         <section className={styles.panel} id="registrants-section">
           <div className={styles.panelHead}>
-            <h2 className={styles.panelTitle}><Users size={16} /> Registrants</h2>
-            <input className={styles.search} placeholder="Search name, email, team&hellip;" value={search} onChange={e => setSearch(e.target.value)} />
+            <h2 className={styles.panelTitle}><Users size={16} /> Registrants ({filtered.length})</h2>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
+              <input className={styles.search} placeholder="Search name, email, answers&hellip;" value={search} onChange={e => setSearch(e.target.value)} />
+              <select className={styles.search} value={statusFilter} onChange={e => setStatusFilter(e.target.value)} aria-label="Filter by email status">
+                <option value="all">All statuses</option>
+                <option value="opened">Opened</option>
+                <option value="unopened">Not opened yet</option>
+                <option value="welcomed">Welcome sent</option>
+                <option value="pending">Welcome pending</option>
+                <option value="unsubscribed">Unsubscribed</option>
+              </select>
+              <select className={styles.search} value={answersFilter} onChange={e => setAnswersFilter(e.target.value)} aria-label="Filter by form answers">
+                <option value="all">All registrants</option>
+                <option value="has_answers">Has answers</option>
+                <option value="no_answers">No answers</option>
+              </select>
+              {questionOptions.length > 0 && (
+                <select className={styles.search} value={selectedQuestion} onChange={e => setSelectedQuestion(e.target.value)} aria-label="Inspect a question">
+                  <option value="">Inspect question&hellip;</option>
+                  {questionOptions.map(q => (
+                    <option key={q.key} value={q.key}>{q.label}</option>
+                  ))}
+                </select>
+              )}
+            </div>
           </div>
 
           {loading && !registrations.length ? (
@@ -537,8 +596,10 @@ export default function RegistrationsAdmin() {
                     <th>Name</th>
                     <th>Contact</th>
                     <th>Team</th>
+                    <th>Registered</th>
                     <th>Email status</th>
                     <th>Opens</th>
+                    {selectedQuestion && <th>{answerLabel(selectedQuestion)}</th>}
                     <th>More answers</th>
                     <th>Actions</th>
                   </tr>
@@ -552,6 +613,9 @@ export default function RegistrationsAdmin() {
                         <div className={styles.muted}>{reg.phone}</div>
                       </td>
                       <td>{reg.team || <span className={styles.muted}>Unassigned</span>}</td>
+                      <td className={styles.muted}>
+                        {reg.timestamp ? new Date(reg.timestamp).toLocaleString() : "—"}
+                      </td>
                       <td>
                         <span className={reg.emailStatus === "Welcome sent" ? styles.chipOk : reg.emailStatus.startsWith("Failed") || reg.emailStatus.startsWith("Welcome failed") ? styles.chipError : styles.chip}>
                           {reg.emailStatus || "Pending"}
@@ -561,6 +625,17 @@ export default function RegistrationsAdmin() {
                         {reg.openCount}
                         {reg.openedAt ? <div className={styles.muted}>{new Date(reg.openedAt).toLocaleDateString()}</div> : null}
                       </td>
+                      {selectedQuestion && (
+                        <td>
+                          {reg.formData?.[selectedQuestion] !== undefined && reg.formData?.[selectedQuestion] !== "" ? (
+                            Array.isArray(reg.formData[selectedQuestion])
+                              ? reg.formData[selectedQuestion].join(", ")
+                              : String(reg.formData[selectedQuestion])
+                          ) : (
+                            <span className={styles.muted}>—</span>
+                          )}
+                        </td>
+                      )}
                       <td>
                         {Object.keys(reg.formData || {}).length ? (
                           <details>

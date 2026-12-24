@@ -27,9 +27,12 @@ export async function getRegistrationsSheet() {
     sheet = await db.addSheet({ title: SHEET_TITLE, headerValues: HEADERS });
   } else {
     await sheet.loadHeaderRow().catch(() => {});
-    // Older sheets predate configurable form fields.
-    if (sheet.headerValues?.length && !sheet.headerValues.includes("Form_Data")) {
-      await sheet.setHeaderRow([...sheet.headerValues, "Form_Data"]).catch(() => {});
+    // Ensure all expected headers exist on older sheets (e.g. Form_Data, Open_Count, Opened_At).
+    if (sheet.headerValues?.length) {
+      const missing = HEADERS.filter(h => !sheet.headerValues.includes(h));
+      if (missing.length) {
+        await sheet.setHeaderRow([...sheet.headerValues, ...missing]).catch(() => {});
+      }
     }
   }
   return sheet;
