@@ -22,7 +22,7 @@ import { richTextToPlain } from "@/lib/registrations/richText";
 import RegistrationFormBuilder from "./RegistrationFormBuilder";
 import styles from "./RegistrationsAdmin.module.css";
 
-const BATCH_SIZE = 15;
+const BATCH_SIZE = 5;
 
 const TABS = [
   { id: "form", label: "Form", icon: ClipboardList },
