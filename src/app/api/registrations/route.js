@@ -11,7 +11,7 @@ import {
   updateRegistration,
 } from "@/lib/registrations/sheets";
 import { getEmailTemplates, getFormSchema } from "@/lib/registrations/forms";
-import { composeFullName, validateValues } from "@/lib/registrations/formSchema";
+import { composeFullName, isFormClosed, validateValues } from "@/lib/registrations/formSchema";
 import { sendRegistrationEmail } from "@/lib/registrations/send";
 
 export const runtime = "nodejs";
@@ -60,6 +60,9 @@ export async function POST(request) {
   try {
     const body = await request.json();
     const schema = await getFormSchema();
+    if (isFormClosed(schema)) {
+      return NextResponse.json({ ok: false, error: "This form is no longer accepting responses." }, { status: 403 });
+    }
     let values;
     if (body.values && typeof body.values === "object") {
       values = body.values;

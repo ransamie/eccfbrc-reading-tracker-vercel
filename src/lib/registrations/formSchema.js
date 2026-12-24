@@ -38,6 +38,7 @@ export const DEFAULT_FORM_SCHEMA = {
   title: "Join the Reading Challenge",
   description: "Fill this in once and you'll get a welcome email with everything you need.",
   submitLabel: "Register",
+  closeAt: "",
   success: DEFAULT_SUCCESS_SCREEN,
   fields: [
     { id: "first_name", core: "first_name", type: "text", label: "First name", placeholder: "e.g. Joy", required: true, enabled: true, locked: true, options: [] },
@@ -218,9 +219,16 @@ export function normalizeSchema(raw) {
     title,
     description,
     submitLabel: clean(base.submitLabel, 40) || DEFAULT_FORM_SCHEMA.submitLabel,
+    closeAt: clean(base.closeAt, 40),
     success: normalizeSuccessScreen(base.success),
     fields,
   };
+}
+
+export function isFormClosed(schema) {
+  if (!schema?.closeAt) return false;
+  const cutoff = Date.parse(schema.closeAt);
+  return Number.isFinite(cutoff) && Date.now() >= cutoff;
 }
 
 // First and last names are collected separately; all existing consumers

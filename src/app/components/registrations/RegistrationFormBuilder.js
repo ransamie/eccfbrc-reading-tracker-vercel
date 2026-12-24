@@ -326,6 +326,15 @@ export default function RegistrationFormBuilder({ draft, dirty, saving, onChange
                       maxLength={40}
                     />
                   </label>
+                  <label className={styles.settingField}>
+                    <span className={styles.settingLabel}>Close responses on</span>
+                    <input
+                      type="datetime-local"
+                      className={styles.settingInput}
+                      value={draft.closeAt || ""}
+                      onChange={e => patchMeta({ closeAt: e.target.value })}
+                    />
+                  </label>
                 </div>
                 <p className={styles.headerHint}>
                   Click a field to reveal its formatting toolbar: bold, italic, underline, links, lists and

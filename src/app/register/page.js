@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
-import { DEFAULT_SUCCESS_SCREEN, composeFullName, resolveOtherValues } from "@/lib/registrations/formSchema";
+import { DEFAULT_SUCCESS_SCREEN, composeFullName, isFormClosed, resolveOtherValues } from "@/lib/registrations/formSchema";
 import { fillRichTokens, linkifyRichHtml, richTextToPlain, sanitizeRichHtml } from "@/lib/registrations/richText";
 import styles from "./register.module.css";
 
@@ -105,6 +105,16 @@ export default function RegisterPage() {
               </div>
             </>
           )
+        ) : isFormClosed(schema) ? (
+          <div className={`${styles.card} ${styles.statusCard}`} role="status">
+            <AlertCircle size={20} aria-hidden="true" />
+            <div>
+              <strong>Registration closed</strong>
+              <p style={{ margin: "0.25rem 0 0" }}>
+                This form stopped accepting responses on {new Date(schema.closeAt).toLocaleString()}.
+              </p>
+            </div>
+          </div>
         ) : (
           <form className={styles.form} onSubmit={submit} noValidate={false}>
             {fields.map(field => (
