@@ -22,7 +22,7 @@ import { richTextToPlain } from "@/lib/registrations/richText";
 import RegistrationFormBuilder from "./RegistrationFormBuilder";
 import styles from "./RegistrationsAdmin.module.css";
 
-const BATCH_SIZE = 5;
+const BATCH_SIZE = 15;
 
 const TABS = [
   { id: "form", label: "Form", icon: ClipboardList },
@@ -203,6 +203,9 @@ export default function RegistrationsAdmin() {
         sent += json.sent;
         failed += json.failed;
         setProgress({ current: Math.min(i + BATCH_SIZE, ids.length), total: ids.length });
+        if (i + BATCH_SIZE < ids.length) {
+          await new Promise(resolve => setTimeout(resolve, 1500));
+        }
       }
       setToast({
         type: failed ? "warning" : "success",
