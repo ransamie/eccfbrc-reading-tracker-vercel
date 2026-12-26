@@ -16,8 +16,8 @@ tracking for the ECCF Bible Reading Club.
   and optional WhatsApp number).
 - Each registration is saved as a row in the **Registrations** tab of the
   club's Google Sheet.
-- A **welcome email** is sent automatically through the club's Google Apps
-  Script webhook (the "bridge") and the club Gmail account.
+- A **welcome email** is sent automatically through Resend (the club's email
+  sending service) instead of the old Google Apps Script bridge.
 - **`/admin/registrations`** lets admins see everyone, send welcomes and
   reminders, export CSV and read open counts.
 - Each email contains a **1×1 tracking pixel** so opens are recorded back on
@@ -33,17 +33,17 @@ Registration and automatic welcome:
           v
  POST /api/registrations ---------------> Google Sheets
           |                               "Registrations" tab
-          |  (if the bridge is            (one row per person)
+          |  (if email sending is       (one row per person)
           |   configured)
           v
  Build welcome email (HTML + 1x1 tracking pixel)
           |
           v
- POST to the Apps Script bridge
-   { secret, to, name, subject, html, meta }
+ POST to Resend /emails
+   { from, to, subject, html, tags }
           |
           v
- MailApp sends from the club Gmail account
+ Resend delivers from the verified sender
  ("ECCF Bible Reading Club")
           |
           v
@@ -53,10 +53,10 @@ Registration and automatic welcome:
  Opened_At / Open_Count updated on the same sheet row
 ```
 
-Admin sends use the same bridge:
+Admin sends use Resend:
 
 ```
- /admin/registrations -> POST /api/registrations/email -> bridge -> Gmail
+ /admin/registrations -> POST /api/registrations/email -> Resend
 ```
 
 ## The Registrations tab
@@ -176,95 +176,44 @@ This assumes the app is already deployed and its Google Sheets access is
 already working (the rest of the tracker uses the same Google setup). If the app
 cannot read the sheet yet, fix that first.
 
-### 1. Create the Apps Script bridge
+### 1. Create a Resend account
 
-1. Sign in to the browser as the **club Google account** (the Gmail account
-   that should send the mail).
-2. Go to <https://script.google.com> and choose **New project**.
-3. Rename it something like `ECCF Email Bridge`.
-4. Replace the contents of `Code.gs` with
-   [`docs/apps-script-bridge.gs`](./apps-script-bridge.gs) from this repo.
-5. Save (Ctrl+S).
+1. Go to <https://resend.com> and sign up (free, no credit card required).
+2. Verify the email domain you want to send from (for example the club's domain
+   or `resend.dev` for testing). Resend free accounts can verify up to 3
+   domains.
+3. In the Resend dashboard, go to **API Keys** and create a new API key.
+4. Copy the key (it looks like `re_abc123...`). You will only see it once.
 
-### 2. Set the shared secret
+### 2. Configure the app environment
 
-The script reads the secret from **Script Properties**, not from the code.
-
-1. In the Apps Script editor open **Project Settings** (the gear icon).
-2. Scroll to **Script Properties** and choose **Add script property**.
-3. Property: `SHARED_SECRET`
-4. Value: a long random string. Generate one with Node:
-
-   ```powershell
-   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-   ```
-
-   (Run it twice: once for `SHARED_SECRET`, once for `EMAIL_TRACKING_SECRET`.)
-5. Save. Keep the value somewhere safe - you will paste the same value into
-   `APPS_SCRIPT_SECRET` in the web app.
-
-If this property is missing the bridge refuses every request with a clear
-"Bridge is not configured" error, which is intentional.
-
-### 3. Deploy the web app
-
-1. **Deploy > New deployment**.
-2. Click the gear next to "Select type" and choose **Web app**.
-3. Fill in:
-   - **Description:** `ECCF email bridge`
-   - **Execute as:** `Me` (the club Google account)
-   - **Who has access:** `Anyone`
-4. Click **Deploy**, then **Authorize access** and pick the club account.
-   Google may show a warning because the script is not a verified public app:
-   choose **Advanced > Go to ... (unsafe)** and allow it. It is the club's own
-   code.
-5. Copy the **Web app URL** - it ends in `/exec` (not `/dev`).
-
-Open that `/exec` URL in a browser to check the deployment. You should see:
-
-```json
-{ "ok": true, "service": "eccfbrc-email-bridge" }
-```
-
-"Anyone" access is required because the Next.js server calls the URL without a
-Google login. "Execute as: Me" is what makes the mail come from the club Gmail
-account.
-
-> When you change the script later: **Deploy > Manage deployments > Edit >
-> Version: New version > Deploy**. The `/exec` URL stays the same.
-
-### 4. Configure the app environment
-
-Add these variables to `.env.local` for local development and to Vercel for the
-deployed site.
+Add this variable to `.env.local` for local development and to Vercel for the
+deployed site:
 
 ```env
-APPS_SCRIPT_WEBHOOK_URL=https://script.google.com/macros/s/XXXXXXXX/exec
-APPS_SCRIPT_SECRET=the-same-value-as-SHARED_SECRET
+RESEND_API_KEY=re_your_resend_api_key_here
 EMAIL_TRACKING_SECRET=another-long-random-value
 NEXT_PUBLIC_APP_URL=https://your-public-domain.com
 ```
 
 | Variable | Purpose |
 | --- | --- |
-| `APPS_SCRIPT_WEBHOOK_URL` | The deployed web app `/exec` URL. Without it the app shows the "bridge isn't configured" warning and cannot send mail. |
-| `APPS_SCRIPT_SECRET` | Must exactly match `SHARED_SECRET` in Script Properties. |
+| `RESEND_API_KEY` | Your Resend API key. Without it the app shows the "email sending isn't configured" warning and cannot send mail. Treat it like a password. |
 | `EMAIL_TRACKING_SECRET` | Signs the open-tracking tokens. Falls back to `ADMIN_PIN` if unset. Changing it invalidates pixels in already-sent emails. |
 | `NEXT_PUBLIC_APP_URL` | Public base URL used in email links **and** the tracking pixel. This one is **not a secret** - it is your site's public address and the `NEXT_PUBLIC_` prefix means Next.js may expose it to the browser. Add it as a plain/normal variable. Important: without it the app falls back to the request origin, which can be a localhost or Vercel preview URL that recipients cannot reach. |
 
-In the Vercel dashboard, mark `APPS_SCRIPT_SECRET` and `EMAIL_TRACKING_SECRET`
-as **Sensitive** if the option is offered. `APPS_SCRIPT_WEBHOOK_URL` can be
-sensitive too, though the URL alone is useless without the secret.
-`NEXT_PUBLIC_APP_URL` should stay a normal (non-sensitive) variable - it is just
-your public site URL. Sensitive values cannot be read back from Vercel later,
-so keep a copy in a password manager.
+In the Vercel dashboard, mark `RESEND_API_KEY` and `EMAIL_TRACKING_SECRET` as
+**Sensitive** if the option is offered. `NEXT_PUBLIC_APP_URL` should stay a
+normal (non-sensitive) variable - it is just your public site URL. Sensitive
+values cannot be read back from Vercel later, so keep a copy in a password
+manager.
 
 Keep all of these out of git. `.env.local` is for your machine only.
 
-### 5. Set them in Vercel and redeploy
+### 3. Set them in Vercel and redeploy
 
 1. Vercel dashboard > your project > **Settings > Environment Variables**.
-2. Add all four variables for **Production** (add them for **Preview** too if
+2. Add the variables for **Production** (add them for **Preview** too if
    preview deployments should send mail).
 3. **Redeploy** the project (Deployments > ... > Redeploy, or push a commit).
    Environment changes only apply to new deployments - and
@@ -287,7 +236,7 @@ Keep all of these out of git. `.env.local` is for your machine only.
 7. Sign in as admin and open `/admin/registrations`. The person should appear,
    the stats should update, and the per-row buttons should be enabled.
 
-If step 4 shows `Pending welcome` instead, the bridge was not configured when
+If step 4 shows `Pending welcome` instead, email sending was not configured when
 you registered - send the welcome from the admin page after fixing the env.
 
 ---
@@ -311,7 +260,7 @@ https://<your-domain>/register
 
 It is also available from the **Registration form** button on the admin page.
 Use it in WhatsApp broadcasts, flyers or a QR code. New registrations land in
-the sheet and get the welcome email automatically (when the bridge is
+the sheet and get the welcome email automatically (when email sending is
 configured).
 
 ### Welcome people who are pending
@@ -327,7 +276,7 @@ Type an optional note (it appears in the reminder body), then click
 **Reminder to everyone**. This sends to every active, non-unsubscribed
 registrant. The paper-plane button on a row sends a reminder to one person.
 
-Be mindful of the daily Gmail quota (see
+Be mindful of the daily email quota (see
 [Quotas and limits](#quotas-and-limits)) before reminding a large list.
 
 ### Read the open counts
@@ -405,18 +354,15 @@ read anything. "No opens" does not mean "not read".
 
 ## Quotas and limits
 
-- The bridge sends with `MailApp`, which uses the Gmail account's quota. A
-  consumer Gmail account can send to roughly **100 recipients per day**; Google
-  Workspace accounts get a much higher allowance (roughly 1,500). Check the
-  current quotas in the Apps Script project.
-- Each recipient counts once per email. Reminding 150 people from a consumer
-  Gmail account will hit the cap and later sends will fail.
+- Resend free accounts can send **100 emails per day** (UTC calendar day) and
+  **3,000 emails per month** (transactional). Each recipient counts once per
+  email, so reminding 150 people uses 150 of the daily allowance.
 - The send API processes **at most 15 emails per request**. This keeps each
   request inside the server timeout - it does **not** protect you from the
-  daily Gmail quota. The admin page automatically loops through all batches, so
-  a big reminder run can still exhaust the quota.
+  daily Resend quota. The admin page automatically loops through all batches, so
+  a big reminder run can still exhaust the daily allowance.
 - If you have more people than the daily allowance, split the work over several
-  days (welcome the pending people first), or use a Google Workspace account.
+  days (welcome the pending people first), or upgrade to a Resend paid plan.
 
 ---
 
@@ -424,17 +370,17 @@ read anything. "No opens" does not mean "not read".
 
 | Symptom | Likely cause | Fix |
 | --- | --- | --- |
-| Yellow banner "The email bridge isn't configured" (or "Email bridge is not configured" when sending) | `APPS_SCRIPT_WEBHOOK_URL` or `APPS_SCRIPT_SECRET` missing in the running environment | Add both to `.env.local` / Vercel, then restart or redeploy. |
-| Registration is saved but no welcome email | Bridge not configured, script error, expired authorization, or Gmail quota | Check `Email_Status` in the sheet. Open the Apps Script **Executions** log. Open the `/exec` URL to test. Send the welcome from the admin page after fixing. |
-| The bridge returns `{"ok":false,"error":"Unauthorized."}` | `APPS_SCRIPT_SECRET` does not match `SHARED_SECRET` | Copy the exact value from Script Properties into the env var, then redeploy. |
-| The bridge returns "Bridge is not configured: set SHARED_SECRET..." | Script Property missing | Add `SHARED_SECRET` under Project Settings > Script Properties. |
-| Sheet says "Welcome sent" but no email arrived | Apps Script answers HTTP 200 even for errors, so the app may not notice a rejected send. Or the mail went to spam. | Check the Apps Script Executions log and the Gmail Sent/Spam folders. Confirm the account quota. |
+| Yellow banner "Email sending isn't configured" | `RESEND_API_KEY` missing in the running environment | Add it to `.env.local` / Vercel, then restart or redeploy. |
+| Registration is saved but no welcome email | Email sending not configured, Resend API error, or daily quota | Check `Email_Status` in the sheet. Check the Resend dashboard logs. Send the welcome from the admin page after fixing the env. |
+| Resend returns a 401 / 403 error | `RESEND_API_KEY` is wrong or revoked | Copy the exact value from the Resend dashboard into the env var, then redeploy. |
+| Resend API key is missing | `RESEND_API_KEY` not set in the environment | Add `RESEND_API_KEY` to `.env.local` / Vercel, then redeploy. |
+| Sheet says "Welcome sent" but no email arrived | Resend accepted the mail but it went to spam or was delayed | Check the Resend dashboard logs and the recipient's spam folder. |
 | Tracking pixel never logs an open | Images blocked, wrong pixel URL, site not publicly reachable, or tracking secret changed | Confirm `NEXT_PUBLIC_APP_URL` is the public https domain, redeploy, and send a fresh email. Old emails keep their old links. |
 | Tracking link points at localhost or a preview URL | `NEXT_PUBLIC_APP_URL` unset or wrong (it is baked in at build time) | Set the production URL in Vercel and redeploy. |
 | Duplicate rows for the same person | They registered with a different email and phone, or before deduplication existed | The API already dedupes by normalised email/phone. In the sheet, merge or remove extras carefully - keep the row whose `Registration_ID` tracking emails use. |
 | Admin page redirects to the home page | You are not signed in as an admin | Sign in with the admin PIN. |
 | The admin page shows old data | It loads on page open and does not auto-refresh | Click **Refresh**. |
-| "Service invoked too many times" / sends start failing | Gmail daily quota exhausted | Wait for the quota to reset, use Workspace, or split sends across days. |
+| Resend returns a 429 error | Daily (100) or monthly (3,000) quota exhausted | Wait for the quota to reset at midnight UTC, or upgrade to a paid plan. |
 | CSV export is empty | No registrations loaded on the page | Click **Refresh** and try again. |
 | Someone needs a welcome again after it was marked sent | The bulk pending welcome action skips rows already marked `Welcome sent` | Use the envelope button on that person's row (a targeted resend always sends), or set `Email_Status` back to `Pending welcome`. |
 
@@ -442,9 +388,9 @@ read anything. "No opens" does not mean "not read".
 
 ## Security notes
 
-- Secrets live only in `.env.local` / Vercel and Apps Script Script Properties.
-  Never put them in code, screenshots or chat messages.
-- `APPS_SCRIPT_SECRET` is what stops strangers from using the club Gmail
+- Secrets live only in `.env.local` / Vercel. Never put them in code,
+  screenshots or chat messages.
+- `RESEND_API_KEY` is what stops strangers from using the club's Resend
   account to send mail. Treat it like a password.
 - Tracking tokens are HMAC-signed and contain only the registration id, not the
   email address. Do not share `EMAIL_TRACKING_SECRET` or `ADMIN_PIN`.
@@ -459,14 +405,14 @@ read anything. "No opens" does not mean "not read".
 
 | Path | Responsibility |
 | --- | --- |
-| `src/lib/email/bridge.js` | Posts the payload to the Apps Script bridge, checks its JSON reply, reports whether it is configured. |
+| `src/lib/email/bridge.js` | Posts the payload to Resend, checks its JSON reply, reports whether it is configured. |
 | `src/lib/email/templates.js` | Renders the welcome and reminder HTML using the editable templates (inline styles). |
 | `src/lib/email/tracking.js` | HMAC signing/verification of open-tracking tokens. |
 | `src/lib/registrations/emailTemplates.js` | Default email copy, placeholder list, template normalisation. |
 | `src/lib/registrations/sheets.js` | Registrations tab, headers, dedupe, updates, open logging. |
 | `src/lib/registrations/formSchema.js` | Default fields, schema normalisation, answer validation. |
 | `src/lib/registrations/forms.js` | Reads/writes the editable form definition and email templates (Registration_Form tab). |
-| `src/lib/registrations/send.js` | Builds an email from the saved templates, sends it through the bridge, updates the row. |
+| `src/lib/registrations/send.js` | Builds an email from the saved templates, sends it through Resend, updates the row. |
 | `src/app/api/registrations/route.js` | Public registration (POST) and registration list (GET). |
 | `src/app/api/registrations/form/route.js` | Public form definition (GET) and admin save (PUT). |
 | `src/app/api/registrations/email-templates/route.js` | Admin read (GET) and save (PUT) for the email templates. |

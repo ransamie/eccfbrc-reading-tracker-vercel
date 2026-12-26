@@ -1,24 +1,29 @@
-// Sends mail through the club's existing Google Apps Script webhook.
-// The app never holds SMTP credentials; the script keeps using the club Gmail.
+// Sends mail through Resend instead of the old Google Apps Script bridge.
+// The app holds a Resend API key in RESEND_API_KEY; Resend handles delivery.
 //
-// Expected bridge payload (see docs/apps-script-bridge.gs):
-//   { secret, to, name, subject, html, meta }
+// Expected payload: { to, name, subject, html, meta }
+//   - meta is carried through to Resend as `tags` for traceability.
 export async function sendEmailViaBridge({ to, name, subject, html, meta = {} }) {
-  const url = process.env.APPS_SCRIPT_WEBHOOK_URL;
-  if (!url) {
-    throw new Error("Email bridge is not configured. Set APPS_SCRIPT_WEBHOOK_URL (and APPS_SCRIPT_SECRET).");
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    throw new Error("Email sending is not configured. Set RESEND_API_KEY in the environment.");
   }
 
-  const response = await fetch(url, {
+  // Resend SDK is ESM-only, so call the REST API directly to keep this module
+  // compatible with the Next.js server runtime used by this project.
+  const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
     body: JSON.stringify({
-      secret: process.env.APPS_SCRIPT_SECRET || "",
-      to,
-      name: name || "",
+      from: "ECCF Bible Reading Club <onboarding@resend.dev>",
+      to: [to],
       subject,
       html,
-      meta,
+      // Construct tags more explicitly to avoid potential build errors.
+      tags: Object.entries(meta || {}).map(([key, value]) => ({ name: key, value: String(value) })),
     }),
     redirect: "follow",
     cache: "no-store",
@@ -27,22 +32,21 @@ export async function sendEmailViaBridge({ to, name, subject, html, meta = {} })
 
   const text = await response.text();
   if (!response.ok) {
-    throw new Error(`Email bridge failed (${response.status}): ${text.slice(0, 180)}`);
+    throw new Error(`Resend send failed (${response.status}): ${text.slice(0, 240)}`);
   }
-  // Apps Script web apps answer with HTTP 200 even when they refuse a message,
-  // so the JSON body is what actually tells us whether Gmail accepted it.
+
   let data = null;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(`Email bridge returned an unexpected response: ${text.slice(0, 180)}`);
+    throw new Error(`Resend returned an unexpected response: ${text.slice(0, 240)}`);
   }
-  if (!data || data.ok !== true) {
-    throw new Error(`Email bridge refused the message: ${String(data?.error || "unknown error").slice(0, 240)}`);
+  if (!data || !data.id) {
+    throw new Error(`Resend did not accept the message: ${String(data?.error || "unknown error").slice(0, 240)}`);
   }
-  return { ok: true, response: text.slice(0, 300) };
+  return { ok: true, response: JSON.stringify(data).slice(0, 300) };
 }
 
 export function bridgeConfigured() {
-  return Boolean(process.env.APPS_SCRIPT_WEBHOOK_URL);
+  return Boolean(process.env.RESEND_API_KEY);
 }

@@ -18,7 +18,7 @@ export async function POST(request) {
   try {
     if (!bridgeConfigured()) {
       return NextResponse.json(
-        { ok: false, error: "Email bridge is not configured. Set APPS_SCRIPT_WEBHOOK_URL and APPS_SCRIPT_SECRET." },
+        { ok: false, error: "Email sending is not configured. Set RESEND_API_KEY in the environment." },
         { status: 400 }
       );
     }

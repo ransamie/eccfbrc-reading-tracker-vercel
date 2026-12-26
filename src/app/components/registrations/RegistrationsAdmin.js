@@ -347,8 +347,8 @@ export default function RegistrationsAdmin() {
           <div className={`${styles.banner} ${styles.bannerWarn}`}>
             <AlertTriangle size={16} />
             <span>
-              The email bridge isn&apos;t configured, so registrations are saved but no mail can be sent. Set
-              <code> APPS_SCRIPT_WEBHOOK_URL </code> and <code> APPS_SCRIPT_SECRET </code> in the environment, then redeploy.
+              Email sending isn&apos;t configured, so registrations are saved but no mail can be sent. Set
+              <code> RESEND_API_KEY </code> in the environment, then redeploy.
             </span>
           </div>
         )}

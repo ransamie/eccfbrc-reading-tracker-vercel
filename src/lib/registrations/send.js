@@ -8,8 +8,8 @@ export function appBaseUrl(origin) {
   return String(process.env.NEXT_PUBLIC_APP_URL || origin || "").replace(/\/$/, "");
 }
 
-// Builds the email, sends it through the Apps Script bridge, then records the
-// result on the registration row. Throws if the bridge fails.
+// Builds the email, sends it through Resend, then records the
+// result on the registration row. Throws if Resend rejects the send.
 export async function sendRegistrationEmail({ registration, kind = "welcome", origin, settings = {}, message, formEdition, templates, skipUpdate = false }) {
   const base = appBaseUrl(origin);
   const trackingUrl = base ? `${base}/api/email/open/${signToken(registration.id)}` : "";
