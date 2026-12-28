@@ -9,6 +9,10 @@ export async function sendEmailViaBridge({ to, name, subject, html, meta = {} })
     throw new Error("Email sending is not configured. Set RESEND_API_KEY in the environment.");
   }
 
+  // Send from the verified domain (brc.eccffamily.org) in live mode, not
+  // Resend's test domain (resend.dev). Override with RESEND_FROM_EMAIL if needed.
+  const fromEmail = process.env.RESEND_FROM_EMAIL || "ECCF Bible Reading Club <noreply@brc.eccffamily.org>";
+
   // Resend SDK is ESM-only, so call the REST API directly to keep this module
   // compatible with the Next.js server runtime used by this project.
   const response = await fetch("https://api.resend.com/emails", {
@@ -18,7 +22,7 @@ export async function sendEmailViaBridge({ to, name, subject, html, meta = {} })
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      from: "ECCF Bible Reading Club <onboarding@resend.dev>",
+      from: fromEmail,
       to: [to],
       subject,
       html,

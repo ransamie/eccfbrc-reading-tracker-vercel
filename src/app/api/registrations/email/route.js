@@ -37,6 +37,7 @@ export async function POST(request) {
       eligible = eligible.filter(r => r.emailStatus !== "Welcome sent");
     }
 
+    const allRows = await sheet.getRows();
     const batch = eligible.slice(0, BATCH_SIZE);
     if (!batch.length) {
       return NextResponse.json({ ok: true, sent: 0, failed: 0, remaining: 0, results: [] });
@@ -75,7 +76,7 @@ export async function POST(request) {
       }
     }
 
-    await updateRegistrationsBatch(patches).catch(err => console.error("Batch sheet update failed:", err));
+    await updateRegistrationsBatch(allRows, patches).catch(err => console.error("Batch sheet update failed:", err));
 
     return NextResponse.json({
       ok: true,

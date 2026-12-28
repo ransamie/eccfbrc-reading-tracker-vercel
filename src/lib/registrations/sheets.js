@@ -137,26 +137,36 @@ export async function createRegistration({ name, email, phone, team = "", source
   return getRegistrationById(id);
 }
 
-export async function updateRegistration(id, patch) {
-  const sheet = await getRegistrationsSheet();
-  const rows = await sheet.getRows();
-  const row = rows.find(r => r.get("Registration_ID") === id);
-  if (!row) return null;
+export async function updateSheetRow(rowObject, patch) {
+  if (!rowObject) return null;
   for (const [key, value] of Object.entries(patch)) {
     const column = FIELD_MAP[key];
     if (!column) continue;
-    if (key === "formData" && value && typeof value === "object") row.set(column, JSON.stringify(value));
-    else row.set(column, value);
+    if (key === "formData" && value && typeof value === "object") rowObject.set(column, JSON.stringify(value));
+    else rowObject.set(column, value);
   }
-  await row.save();
-  return rowToRegistration(row);
+  await rowObject.save();
+  return rowToRegistration(rowObject);
 }
 
-export async function updateRegistrationsBatch(updates = []) {
-  if (!updates.length) return;
+
+export async function updateSheetRow(rowObject, patch) {
+  if (!rowObject) return null;
+  for (const [key, value] of Object.entries(patch)) {
+    const column = FIELD_MAP[key];
+    if (!column) continue;
+    if (key === "formData" && value && typeof value === "object") rowObject.set(column, JSON.stringify(value));
+    else rowObject.set(column, value);
+  }
+  await rowObject.save();
+  return rowToRegistration(rowObject);
+}
+
+
+
+export async function updateRegistrationsBatch(rows, updates = []) {
   const byId = new Map(updates.map(u => [u.id, u.patch]));
-  const sheet = await getRegistrationsSheet();
-  const rows = await sheet.getRows();
+  let rowsToSave = [];
   for (const row of rows) {
     const patch = byId.get(row.get("Registration_ID"));
     if (!patch) continue;
