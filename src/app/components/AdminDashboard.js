@@ -6,7 +6,6 @@ import NewRoundWizard from "./NewRoundWizard";
 import AdminTutorialModal from "./AdminTutorialModal";
 import AdminTourSpotlight from "./AdminTourSpotlight";
 import LeaderWhatsAppModal from "./LeaderWhatsAppModal";
-import AddMemberModal from "./AddMemberModal";
 import { HelpCircle } from "lucide-react";
 import { generateGeneralPdfReport, generateTeamPdfReport, generateLeadersPdfReport } from "@/lib/pdfReportGenerator";
 import { toTitleCase } from "@/lib/teamUtils";
@@ -80,7 +79,6 @@ export default function AdminDashboard({ onLogout }) {
   const [showTutorial, setShowTutorial] = useState(false);
   const [showSpotlightTour, setShowSpotlightTour] = useState(false);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
-  const [showAddMemberModal, setShowAddMemberModal] = useState(false);
   const [whatsAppFilterTeam, setWhatsAppFilterTeam] = useState("");
   const [saving, setSaving] = useState(false);
   const [showToolsMenu, setShowToolsMenu] = useState(false);
@@ -1877,32 +1875,6 @@ export default function AdminDashboard({ onLogout }) {
                 Manage team leadership, access PINs, participant onboarding, and leader communications.
               </p>
             </div>
-            <div className="admin-card-header-actions">
-              <button
-                type="button"
-                onClick={() => setShowAddMemberModal(true)}
-                className="btn-primary"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', background: '#059669', color: 'white', padding: '0.5rem 0.95rem' }}
-                title="Manually register and assign a new participant to a team"
-              >
-                <UserPlus size={16} />
-                <span>+ Add Member</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setWhatsAppFilterTeam("");
-                  setShowWhatsAppModal(true);
-                }}
-                className="btn-secondary"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', padding: '0.5rem 0.95rem' }}
-                title="View & copy WhatsApp onboarding messages with member links for all team leaders"
-              >
-                <MessageSquare size={16} color="#22C55E" />
-                <span>Team Leader WhatsApp Messages</span>
-              </button>
-            </div>
           </div>
 
           <div className="mb-4">
@@ -3185,17 +3157,6 @@ export default function AdminDashboard({ onLogout }) {
         initialTeam={whatsAppFilterTeam}
       />
 
-
-      <AddMemberModal
-        isOpen={showAddMemberModal}
-        onClose={() => setShowAddMemberModal(false)}
-        data={data}
-        onSuccess={() => loadData(true)}
-        onOpenWhatsAppHub={(teamName) => {
-          setWhatsAppFilterTeam(teamName || "");
-          setShowWhatsAppModal(true);
-        }}
-      />
 
     </div>
   );
