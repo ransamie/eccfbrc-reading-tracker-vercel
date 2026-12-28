@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { bridgeConfigured } from "@/lib/email/bridge";
 import {
   getPublicSettings,
+  getRegistrationsSheet,
   listRegistrations,
   updateRegistrationsBatch,
 } from "@/lib/registrations/sheets";
@@ -37,11 +38,13 @@ export async function POST(request) {
       eligible = eligible.filter(r => r.emailStatus !== "Welcome sent");
     }
 
-    const allRows = await sheet.getRows();
     const batch = eligible.slice(0, BATCH_SIZE);
     if (!batch.length) {
       return NextResponse.json({ ok: true, sent: 0, failed: 0, remaining: 0, results: [] });
     }
+
+    const sheet = await getRegistrationsSheet();
+    const allRows = await sheet.getRows();
 
     const [settings, form, templates] = await Promise.all([
       getPublicSettings(),
@@ -50,33 +53,33 @@ export async function POST(request) {
     ]);
     const origin = new URL(request.url).origin;
     const results = [];
-    const patches = [];
+    const failurePatches = [];
 
     for (const registration of batch) {
       try {
-        const patch = await sendRegistrationEmail({
+        // This also records the successful send on the sheet.
+        await sendRegistrationEmail({
           registration,
+          allRows,
           kind: action,
           origin,
           settings,
           message,
           formEdition: form ? form.edition : "",
           templates,
-          skipUpdate: true,
         });
-        patches.push({ id: registration.id, patch });
         results.push({ id: registration.id, name: registration.name, ok: true });
       } catch (error) {
         console.error(`Email (${action}) failed for ${registration.id}:`, error);
         results.push({ id: registration.id, name: registration.name, ok: false, error: String(error.message || error) });
-        patches.push({
+        failurePatches.push({
           id: registration.id,
           patch: { emailStatus: `Failed: ${String(error.message || error).slice(0, 120)}` },
         });
       }
     }
 
-    await updateRegistrationsBatch(allRows, patches).catch(err => console.error("Batch sheet update failed:", err));
+    await updateRegistrationsBatch(allRows, failurePatches).catch(err => console.error("Batch sheet update failed:", err));
 
     return NextResponse.json({
       ok: true,
