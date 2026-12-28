@@ -6,9 +6,7 @@ import NewRoundWizard from "./NewRoundWizard";
 import AdminTutorialModal from "./AdminTutorialModal";
 import AdminTourSpotlight from "./AdminTourSpotlight";
 import LeaderWhatsAppModal from "./LeaderWhatsAppModal";
-import SyncNamesModal from "./SyncNamesModal";
 import AddMemberModal from "./AddMemberModal";
-import BulkAppendModal from "./BulkAppendModal";
 import { HelpCircle } from "lucide-react";
 import { generateGeneralPdfReport, generateTeamPdfReport, generateLeadersPdfReport } from "@/lib/pdfReportGenerator";
 import { toTitleCase } from "@/lib/teamUtils";
@@ -82,7 +80,6 @@ export default function AdminDashboard({ onLogout }) {
   const [showTutorial, setShowTutorial] = useState(false);
   const [showSpotlightTour, setShowSpotlightTour] = useState(false);
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
-  const [showSyncNamesModal, setShowSyncNamesModal] = useState(false);
   const [showAddMemberModal, setShowAddMemberModal] = useState(false);
   const [whatsAppFilterTeam, setWhatsAppFilterTeam] = useState("");
   const [saving, setSaving] = useState(false);
@@ -193,7 +190,6 @@ export default function AdminDashboard({ onLogout }) {
   // PDF Report Export States
   const [showPdfModal, setShowPdfModal] = useState(false);
   const [pdfScope, setPdfScope] = useState('general'); // 'general' | 'team'
-  const [showBulkAppendModal, setShowBulkAppendModal] = useState(false);
   const [selectedPdfTeam, setSelectedPdfTeam] = useState('');
   const [pdfGenerating, setPdfGenerating] = useState(false);
   const [isReadingCompleted, setIsReadingCompleted] = useState(false);
@@ -1133,7 +1129,24 @@ export default function AdminDashboard({ onLogout }) {
               loadData(true);
               setActiveTab('leaders');
             }}
-            onOpenBulkAppend={() => setShowBulkAppendModal(true)}
+            data={data}
+            onBulkAppended={(result) => {
+              const added = Array.isArray(result?.added) ? result.added : [];
+              if (added.length > 0) {
+                const newRows = added.map(m => ({
+                  Team_Name: m.teamName || m.team || "",
+                  Member_Name: m.name,
+                  WhatsApp_Number: m.phone,
+                  Status: "Active",
+                  System_ID: m.systemId
+                }));
+                setData(prev => prev ? {
+                  ...prev,
+                  trackerData: [...(prev.trackerData || []), ...newRows]
+                } : prev);
+              }
+              showToast(result?.message || `Appended ${added.length} member${added.length === 1 ? '' : 's'} to the active roster.`);
+            }}
             currentEditionInfo={{
               name: data?.settings?.Challenge_Name,
               edition: data?.settings?.Challenge_Edition,
@@ -1386,29 +1399,6 @@ export default function AdminDashboard({ onLogout }) {
             <div>
               <h3 className="admin-section-title">Manage Team Leaders & Roster</h3>
               <p className="admin-section-subtitle">Update statuses and synchronize participant names across Google Sheets.</p>
-            </div>
-            <div className="admin-card-header-actions">
-              <button
-                type="button"
-                onClick={() => setShowAddMemberModal(true)}
-                className="btn-primary"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', background: '#059669', color: 'white', padding: '0.5rem 1rem' }}
-                title="Manually register and assign a new participant to a team"
-              >
-                <UserPlus size={16} />
-                <span>+ Add Member</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowSyncNamesModal(true)}
-                className="btn-primary"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', background: '#0284C7', color: 'white', padding: '0.5rem 1rem' }}
-                title="Upload your registration spreadsheet to match and update full names in Google Sheets"
-              >
-                <FileSpreadsheet size={16} />
-                <span>Sync Full Names from Excel</span>
-              </button>
             </div>
           </div>
           
@@ -3195,11 +3185,6 @@ export default function AdminDashboard({ onLogout }) {
         initialTeam={whatsAppFilterTeam}
       />
 
-      <SyncNamesModal 
-        isOpen={showSyncNamesModal} 
-        onClose={() => setShowSyncNamesModal(false)} 
-        onSuccess={() => loadData(true)} 
-      />
 
       <AddMemberModal
         isOpen={showAddMemberModal}
@@ -3212,12 +3197,6 @@ export default function AdminDashboard({ onLogout }) {
         }}
       />
 
-      <BulkAppendModal
-        isOpen={showBulkAppendModal}
-        onClose={() => setShowBulkAppendModal(false)}
-        data={data}
-        onSuccess={() => loadData(true)}
-      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import {
   Plus, Minus, Lock, X
 } from "lucide-react";
 import { formatTeamName } from "@/lib/teamUtils";
+import BulkAppendModal from "./BulkAppendModal";
 
 function normalizePhone(raw) {
   if (raw === null || raw === undefined) return "";
@@ -57,9 +58,10 @@ const SURNAME_KEYWORDS = ["surname", "last name", "lastname", "last_name", "fami
 const OTHER_NAME_KEYWORDS = ["other names", "other name", "othernames", "middle name", "middlename", "other"];
 const SINGLE_NAME_KEYWORDS = ["full name", "fullname", "member name", "participant name", "name"];
 
-export default function NewRoundWizard({ onComplete, currentEditionInfo, onOpenBulkAppend }) {
+export default function NewRoundWizard({ onComplete, currentEditionInfo, data, onBulkAppended }) {
   const [step, setStep] = useState(1);
   const [maxUnlockedStep, setMaxUnlockedStep] = useState(1);
+  const [showBulkAppendModal, setShowBulkAppendModal] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState({});
 
   const advanceToStep = (nextStep) => {
@@ -935,13 +937,7 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo, onOpenB
               </div>
 
               <div 
-                onClick={() => {
-                  if (onOpenBulkAppend) {
-                    onOpenBulkAppend();
-                    return;
-                  }
-                  setSettings(s => ({ ...s, mode: "append" }));
-                }}
+                onClick={() => setShowBulkAppendModal(true)}
                 style={{
                   padding: "1rem",
                   borderRadius: "0.65rem",
@@ -2090,6 +2086,35 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo, onOpenB
             </div>
           </div>
         </div>
+      )}
+
+      {showBulkAppendModal && (
+        <BulkAppendModal
+          isOpen={showBulkAppendModal}
+          onClose={() => setShowBulkAppendModal(false)}
+          data={data}
+          registrations={registrations}
+          registrationsLoading={registrationsLoading}
+          registrationsError={registrationsError}
+          onSuccess={(result) => {
+            const added = Array.isArray(result?.added) ? result.added : [];
+            const updatedIds = new Set(added.map(m => m.registrationId).filter(Boolean));
+            if (updatedIds.size > 0) {
+              setRegistrations(prev =>
+                prev.map(reg => {
+                  if (!updatedIds.has(reg.id)) return reg;
+                  const match = added.find(m => m.registrationId === reg.id);
+                  return match ? { ...reg, team: match.teamName || match.team || "Assigned" } : reg;
+                })
+              );
+              setSelectedRegIds(prev => {
+                const next = new Set([...prev].filter(id => !updatedIds.has(id)));
+                return next;
+              });
+            }
+            if (onBulkAppended) onBulkAppended(result);
+          }}
+        />
       )}
     </div>
   );

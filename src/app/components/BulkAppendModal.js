@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
-  UserPlus, X, Users, Check, AlertCircle, RefreshCw, Trash2, ListPlus, Phone, UserCheck
+  UserPlus, X, Users, Check, AlertCircle, RefreshCw, Trash2, ListPlus, Phone
 } from "lucide-react";
 import { formatTeamName } from "@/lib/teamUtils";
 
@@ -32,18 +32,23 @@ function isLeaderRole(role) {
   return roleKind(role) !== "member";
 }
 
-export default function BulkAppendModal({ isOpen, onClose, data, onSuccess }) {
+export default function BulkAppendModal({
+  isOpen,
+  onClose,
+  data,
+  registrations = [],
+  registrationsLoading = false,
+  registrationsError = "",
+  onSuccess
+}) {
   const [rows, setRows] = useState([]);
-  const [fullName, setFullName] = useState("");
-  const [phone, setPhone] = useState("");
   const [assignMode, setAssignMode] = useState("auto"); // "auto" | "manual"
   const [selectedTeam, setSelectedTeam] = useState("");
-  const [loadingRegs, setLoadingRegs] = useState(false);
-  const [regNotice, setRegNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [result, setResult] = useState(null);
   const wasOpenRef = useRef(false);
+  const seededRef = useRef(false);
 
   const trackerRows = useMemo(
     () => data?.trackerData || data?.dfTracker || [],
@@ -73,114 +78,63 @@ export default function BulkAppendModal({ isOpen, onClose, data, onSuccess }) {
     return set;
   }, [trackerRows]);
 
-  // Reset the form and pull unassigned registrants when the modal opens.
+  // Unassigned registrants are derived from the list the wizard has already
+  // loaded once — opening/appending in this modal never re-fetches them.
+  const unassignedRegistrants = useMemo(() => {
+    const seenPhones = new Set();
+    const list = [];
+    registrations.forEach((reg, idx) => {
+      const regTeam = String(reg.team || "").trim();
+      const regPhone = normalizePhone(reg.phone);
+      const regName = String(reg.name || "").trim();
+      if (regTeam) return;
+      if (String(reg.status || "").trim().toLowerCase() === "inactive") return;
+      // Team Leaders and Assistant Leaders are kept out of the member pool
+      // (same rule as the fresh edition wizard).
+      if (isLeaderRole(reg.role)) return;
+      if (!regPhone || regPhone.length < 10) return;
+      if (!regName || regName.length < 2) return;
+      if (existingPhones.has(regPhone) || seenPhones.has(regPhone)) return;
+      seenPhones.add(regPhone);
+      list.push({
+        key: `reg_${reg.id || idx}`,
+        name: regName,
+        phone: regPhone,
+        registrationId: reg.id || null,
+        source: "Registration"
+      });
+    });
+    return list;
+  }, [registrations, existingPhones]);
+
+  // Reset the form when the modal opens.
   useEffect(() => {
     const justOpened = isOpen && !wasOpenRef.current;
     wasOpenRef.current = isOpen;
     if (!justOpened) return;
 
-    let cancelled = false;
+    seededRef.current = false;
     setRows([]);
-    setFullName("");
-    setPhone("");
     setAssignMode("auto");
     setSelectedTeam("");
-    setRegNotice("");
     setErrorMessage("");
     setResult(null);
-    setLoadingRegs(true);
+  }, [isOpen]);
 
-    const trackerPhones = new Set();
-    trackerRows.forEach(m => {
-      const p = normalizePhone(m.WhatsApp_Number || m.Phone_Number || m.Phone);
-      if (p) trackerPhones.add(p);
-    });
+  // Seed the list from the already-loaded registrations once they are ready.
+  useEffect(() => {
+    if (!isOpen || seededRef.current || registrationsLoading) return;
+    seededRef.current = true;
+    setRows(unassignedRegistrants);
+  }, [isOpen, registrationsLoading, unassignedRegistrants]);
 
-    fetch("/api/registrations", { cache: "no-store" })
-      .then(async res => {
-        const json = await res.json();
-        if (!res.ok || !json.ok) throw new Error(json.error || "Could not load registrations.");
-        return json;
-      })
-      .then(json => {
-        if (cancelled) return;
-        const seenPhones = new Set();
-        const unassigned = [];
-        (json.registrations || []).forEach((reg, idx) => {
-          const regTeam = String(reg.team || "").trim();
-          const regPhone = normalizePhone(reg.phone);
-          const regName = String(reg.name || "").trim();
-          if (regTeam) return;
-          if (String(reg.status || "").trim().toLowerCase() === "inactive") return;
-          // Team Leaders and Assistant Leaders are kept out of the member pool
-          // (same rule as the fresh edition wizard).
-          if (isLeaderRole(reg.role)) return;
-          if (!regPhone || regPhone.length < 10) return;
-          if (!regName || regName.length < 2) return;
-          if (trackerPhones.has(regPhone) || seenPhones.has(regPhone)) return;
-          seenPhones.add(regPhone);
-          unassigned.push({
-            key: `reg_${reg.id || idx}`,
-            name: regName,
-            phone: regPhone,
-            registrationId: reg.id || null,
-            source: "Registration"
-          });
-        });
-        setRows(unassigned);
-        setRegNotice(
-          unassigned.length > 0
-            ? `${unassigned.length} unassigned registrant${unassigned.length === 1 ? "" : "s"} loaded. Remove any you don't want to append.`
-            : "No unassigned registrants found. Add members manually below."
-        );
-      })
-      .catch(err => {
-        if (!cancelled) setRegNotice(err.message || "Could not load registrations.");
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingRegs(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [isOpen, trackerRows]);
-
-  const handleAddManualMember = () => {
-    setErrorMessage("");
-    const cleanName = fullName.trim();
-    const cleanPhone = normalizePhone(phone);
-
-    if (cleanName.length < 2) {
-      setErrorMessage("Please enter the participant's full name (at least 2 characters).");
-      return;
-    }
-    if (cleanPhone.length < 10 || cleanPhone.length > 15) {
-      setErrorMessage("Please enter a valid WhatsApp phone number (minimum 10 digits).");
-      return;
-    }
-    if (existingPhones.has(cleanPhone)) {
-      setErrorMessage("That WhatsApp number is already on the active roster.");
-      return;
-    }
-    if (rows.some(r => r.phone === cleanPhone)) {
-      setErrorMessage("That member is already in the append list.");
-      return;
-    }
-
-    setRows(prev => [
-      ...prev,
-      {
-        key: `manual_${Date.now()}_${prev.length}`,
-        name: cleanName,
-        phone: cleanPhone,
-        registrationId: null,
-        source: "Manual"
-      }
-    ]);
-    setFullName("");
-    setPhone("");
-  };
+  const regNotice = registrationsLoading
+    ? "Loading unassigned registrants..."
+    : registrationsError
+      ? registrationsError
+      : unassignedRegistrants.length > 0
+        ? `${unassignedRegistrants.length} unassigned registrant${unassignedRegistrants.length === 1 ? "" : "s"} loaded (Team Leaders & Assistants excluded). Remove any you don't want to append.`
+        : "No unassigned members found (Team Leaders & Assistants are excluded). New members must register through the registration page first.";
 
   const handleRemoveRow = (key) => {
     setRows(prev => prev.filter(r => r.key !== key));
@@ -197,7 +151,7 @@ export default function BulkAppendModal({ isOpen, onClose, data, onSuccess }) {
   const handleSubmit = async () => {
     setErrorMessage("");
     if (rows.length === 0) {
-      setErrorMessage("Add at least one member before appending.");
+      setErrorMessage("Select at least one member before appending.");
       return;
     }
     if (assignMode === "manual" && !selectedTeam) {
@@ -225,7 +179,7 @@ export default function BulkAppendModal({ isOpen, onClose, data, onSuccess }) {
       }
 
       setResult(json);
-      if (onSuccess) onSuccess();
+      if (onSuccess) onSuccess(json);
     } catch (err) {
       console.error("Bulk append error:", err);
       setErrorMessage(err.message || "Network error. Please try again.");
@@ -332,61 +286,20 @@ export default function BulkAppendModal({ isOpen, onClose, data, onSuccess }) {
                   display: "flex",
                   alignItems: "center",
                   gap: "0.6rem",
-                  background: errorMessage ? "rgba(239, 68, 68, 0.12)" : "rgba(56, 189, 248, 0.1)",
-                  border: `1px solid ${errorMessage ? "rgba(239, 68, 68, 0.3)" : "rgba(56, 189, 248, 0.25)"}`,
-                  color: errorMessage ? "#FCA5A5" : "#7DD3FC",
+                  background: errorMessage || registrationsError ? "rgba(239, 68, 68, 0.12)" : "rgba(56, 189, 248, 0.1)",
+                  border: `1px solid ${errorMessage || registrationsError ? "rgba(239, 68, 68, 0.3)" : "rgba(56, 189, 248, 0.25)"}`,
+                  color: errorMessage || registrationsError ? "#FCA5A5" : "#7DD3FC",
                   padding: "0.65rem 0.85rem",
                   borderRadius: "0.5rem",
                   marginBottom: "0.9rem",
                   fontSize: "0.82rem"
                 }}>
-                  {errorMessage ? <AlertCircle size={17} style={{ flexShrink: 0 }} /> : <ListPlus size={17} style={{ flexShrink: 0 }} />}
+                  {errorMessage || registrationsError ? <AlertCircle size={17} style={{ flexShrink: 0 }} /> : <ListPlus size={17} style={{ flexShrink: 0 }} />}
                   <span>{errorMessage || regNotice}</span>
                 </div>
               )}
 
               <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-                {/* Manual add member */}
-                <div>
-                  <label className="label" style={{ fontWeight: "700", display: "flex", alignItems: "center", gap: "0.4rem", marginBottom: "0.4rem" }}>
-                    <UserCheck size={16} color="var(--primary)" />
-                    <span>Add Member Manually</span>
-                  </label>
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleAddManualMember();
-                    }}
-                    style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: "0.5rem", alignItems: "center" }}
-                  >
-                    <input
-                      type="text"
-                      placeholder="Full name"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      className="input-field"
-                      style={{ fontSize: "0.88rem", padding: "0.55rem 0.7rem", width: "100%" }}
-                      aria-label="Member full name"
-                    />
-                    <input
-                      type="tel"
-                      placeholder="WhatsApp number"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="input-field"
-                      style={{ fontSize: "0.88rem", padding: "0.55rem 0.7rem", width: "100%" }}
-                      aria-label="Member WhatsApp phone number"
-                    />
-                    <button
-                      type="submit"
-                      className="btn-secondary"
-                      style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", whiteSpace: "nowrap", padding: "0.55rem 0.85rem", fontSize: "0.82rem" }}
-                    >
-                      <UserPlus size={14} /> Add
-                    </button>
-                  </form>
-                </div>
-
                 {/* Team assignment */}
                 <div>
                   <label className="label" style={{ fontWeight: "700", display: "flex", alignItems: "center", gap: "0.4rem", marginBottom: "0.4rem" }}>
@@ -458,13 +371,13 @@ export default function BulkAppendModal({ isOpen, onClose, data, onSuccess }) {
                     borderRadius: "0.55rem",
                     background: "rgba(0, 0, 0, 0.18)"
                   }}>
-                    {loadingRegs ? (
+                    {registrationsLoading ? (
                       <div style={{ padding: "1rem", color: "var(--text-secondary)", fontSize: "0.84rem", display: "flex", alignItems: "center", gap: "0.5rem" }}>
                         <RefreshCw size={14} className="animate-spin" /> Loading unassigned registrants...
                       </div>
                     ) : rows.length === 0 ? (
                       <div style={{ padding: "1rem", color: "var(--text-secondary)", fontSize: "0.84rem" }}>
-                        No members in the list yet. Add one manually above.
+                        No unassigned registrants available to append.
                       </div>
                     ) : (
                       rows.map(r => (
@@ -516,7 +429,7 @@ export default function BulkAppendModal({ isOpen, onClose, data, onSuccess }) {
               <button
                 type="button"
                 onClick={handleSubmit}
-                disabled={submitting || loadingRegs || rows.length === 0}
+                disabled={submitting || rows.length === 0}
                 className="btn-primary add-member-submit-btn"
                 style={{
                   display: "inline-flex",

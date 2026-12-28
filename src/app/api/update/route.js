@@ -985,7 +985,8 @@ export async function POST(request) {
           phone: cleanPhone,
           team: formatTeamName(assignedTeam),
           teamName: assignedTeam,
-          systemId
+          systemId,
+          registrationId: raw?.registrationId || null
         });
 
         if (raw?.registrationId) {
