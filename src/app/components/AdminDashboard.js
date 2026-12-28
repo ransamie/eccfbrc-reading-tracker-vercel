@@ -192,6 +192,7 @@ export default function AdminDashboard({ onLogout }) {
   // PDF Report Export States
   const [showPdfModal, setShowPdfModal] = useState(false);
   const [pdfScope, setPdfScope] = useState('general'); // 'general' | 'team'
+  const [showBulkAppendModal, setShowBulkAppendModal] = useState(false);
   const [selectedPdfTeam, setSelectedPdfTeam] = useState('');
   const [pdfGenerating, setPdfGenerating] = useState(false);
   const [isReadingCompleted, setIsReadingCompleted] = useState(false);
@@ -1059,6 +1060,14 @@ export default function AdminDashboard({ onLogout }) {
             title="Launch 5-Step New Challenge Wizard"
           >
             <PlusCircle size={14} /> <span>New Edition</span>
+          </button>
+          <button
+            className="btn-primary"
+            style={{ marginLeft: "1rem", background: "#10B981", color: "white", fontWeight: "700" }}
+            onClick={() => setShowBulkAppendModal(true)}
+            title="Append Members to Active Roster"
+          >
+            <UserPlus size={14} /> Append to Active Roster
           </button>
 
           {isReadingCompleted && (
