@@ -52,6 +52,7 @@ export async function sendRegistrationEmail({ registration, allRows, kind = "wel
   // Return the updated patch data for batch processing if needed later
   return {
     id: registration.id,
-    patch: updatedRow ? { ...patch, ...Object.fromEntries(Object.entries(updatedRow).filter(([key]) => key !== 'formData')) } : patch, // Include updated row data if available
-    formData: updatedRow ? updatedRow.formData : registration.formData // Ensure formData is correctly included
+    patch: updatedRow ? { ...patch, ...Object.fromEntries(Object.entries(updatedRow).filter(([key]) => key !== 'formData')) } : patch,
+    formData: updatedRow ? updatedRow.formData : registration.formData
   };
+
