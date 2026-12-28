@@ -150,20 +150,6 @@ export async function updateSheetRow(rowObject, patch) {
 }
 
 
-export async function updateSheetRow(rowObject, patch) {
-  if (!rowObject) return null;
-  for (const [key, value] of Object.entries(patch)) {
-    const column = FIELD_MAP[key];
-    if (!column) continue;
-    if (key === "formData" && value && typeof value === "object") rowObject.set(column, JSON.stringify(value));
-    else rowObject.set(column, value);
-  }
-  await rowObject.save();
-  return rowToRegistration(rowObject);
-}
-
-
-
 export async function updateRegistrationsBatch(rows, updates = []) {
   const byId = new Map(updates.map(u => [u.id, u.patch]));
   let rowsToSave = [];
