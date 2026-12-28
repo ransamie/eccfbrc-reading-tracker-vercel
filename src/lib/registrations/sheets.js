@@ -8,6 +8,7 @@ const HEADERS = [
   "Email",
   "Phone",
   "Team",
+  "Role",
   "Status",
   "Email_Status",
   "Welcome_Sent_At",
@@ -38,6 +39,15 @@ export async function getRegistrationsSheet() {
   return sheet;
 }
 
+export const REGISTRATION_ROLES = ["Member", "Team Leader", "Assistant Leader"];
+
+export function normalizeRole(value) {
+  const raw = String(value || "").trim().toLowerCase();
+  if (["team leader", "teamleader", "leader"].includes(raw)) return "Team Leader";
+  if (["assistant leader", "assistant", "assistantleader"].includes(raw)) return "Assistant Leader";
+  return "Member";
+}
+
 function rowToRegistration(row) {
   let formData = {};
   try {
@@ -52,6 +62,7 @@ function rowToRegistration(row) {
     email: row.get("Email") || "",
     phone: row.get("Phone") || "",
     team: row.get("Team") || "",
+    role: normalizeRole(row.get("Role")),
     status: row.get("Status") || "Active",
     emailStatus: row.get("Email_Status") || "",
     welcomeSentAt: row.get("Welcome_Sent_At") || "",
@@ -70,6 +81,7 @@ const FIELD_MAP = {
   email: "Email",
   phone: "Phone",
   team: "Team",
+  role: "Role",
   status: "Status",
   emailStatus: "Email_Status",
   welcomeSentAt: "Welcome_Sent_At",
@@ -112,7 +124,7 @@ export async function getRegistrationById(id) {
   return all.find(r => r.id === id) || null;
 }
 
-export async function createRegistration({ name, email, phone, team = "", source = "web", formData = {} }) {
+export async function createRegistration({ name, email, phone, team = "", role = "Member", source = "web", formData = {} }) {
   const sheet = await getRegistrationsSheet();
   const id = `reg_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   const now = new Date().toISOString();
@@ -123,6 +135,7 @@ export async function createRegistration({ name, email, phone, team = "", source
     Email: normalizeEmail(email),
     Phone: normalizePhone(phone),
     Team: team,
+    Role: normalizeRole(role),
     Status: "Active",
     Email_Status: "Pending welcome",
     Welcome_Sent_At: "",
@@ -143,6 +156,7 @@ export async function updateSheetRow(rowObject, patch) {
     const column = FIELD_MAP[key];
     if (!column) continue;
     if (key === "formData" && value && typeof value === "object") rowObject.set(column, JSON.stringify(value));
+    else if (key === "role") rowObject.set(column, normalizeRole(value));
     else rowObject.set(column, value);
   }
   await rowObject.save();
@@ -167,6 +181,7 @@ export async function updateRegistrationsBatch(rows, updates = []) {
       const column = FIELD_MAP[key];
       if (!column) continue;
       if (key === "formData" && value && typeof value === "object") row.set(column, JSON.stringify(value));
+      else if (key === "role") row.set(column, normalizeRole(value));
       else row.set(column, value);
     }
     await row.save();

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { bridgeConfigured } from "@/lib/email/bridge";
 import {
+  REGISTRATION_ROLES,
   createRegistration,
   deleteRegistration,
   findRegistration,
@@ -53,6 +54,30 @@ export async function DELETE(request) {
   } catch (error) {
     console.error("Delete registration error:", error);
     return NextResponse.json({ ok: false, error: "Could not delete that registration." }, { status: 500 });
+  }
+}
+
+export async function PUT(request) {
+  try {
+    const body = await request.json();
+    const { id, patch } = body;
+    if (!id || !patch) {
+      return NextResponse.json({ ok: false, error: "id and patch are required" }, { status: 400 });
+    }
+    if (patch.role !== undefined && !REGISTRATION_ROLES.includes(patch.role)) {
+      return NextResponse.json(
+        { ok: false, error: `Role must be one of: ${REGISTRATION_ROLES.join(", ")}.` },
+        { status: 400 }
+      );
+    }
+    const updated = await updateRegistration(id, patch);
+    if (!updated) {
+      return NextResponse.json({ ok: false, error: "Registration not found" }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true, registration: updated });
+  } catch (error) {
+    console.error("Update registration error:", error);
+    return NextResponse.json({ ok: false, error: "Could not update registration." }, { status: 500 });
   }
 }
 

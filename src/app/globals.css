@@ -1814,11 +1814,187 @@ select option {
   color: #FCA5A5;
 }
 
+.wizard-reg-badge.leader {
+  background: rgba(59, 130, 246, 0.18);
+  color: #93C5FD;
+}
+
+.wizard-reg-badge.assistant {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6EE7B7;
+}
+
+.wizard-leader-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.55rem;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.wizard-leader-hint svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  color: #38BDF8;
+}
+
+.wizard-leader-hint a {
+  color: #7DD3FC;
+  text-decoration: underline;
+}
+
+.wizard-team-config-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-height: 500px;
+  overflow-y: auto;
+  padding-right: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.wizard-team-config-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-light);
+  border-radius: 0.65rem;
+  padding: 1rem;
+}
+
+.wizard-team-config-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.wizard-team-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.wizard-team-name-input {
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #F9FAFB;
+  max-width: 240px;
+  height: 36px;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
+.wizard-team-pin-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.wizard-leader-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.wizard-leader-field {
+  min-width: 0;
+}
+
+.wizard-leader-select {
+  margin: 0;
+  width: 100%;
+  font-size: 0.84rem;
+  height: 38px;
+  padding: 0.4rem 0.65rem;
+}
+
+.wizard-leader-inputs {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.wizard-leader-inputs .input-field {
+  font-size: 0.82rem;
+  margin: 0;
+  flex: 1 1 50%;
+  min-width: 0;
+  height: 36px;
+}
+
+.wizard-leader-selected {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.65rem;
+  margin-top: 0.4rem;
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+}
+
+.wizard-leader-selected a {
+  color: #7DD3FC;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.wizard-leader-selected a:hover {
+  text-decoration: underline;
+}
+
 .wizard-reg-empty {
   padding: 1.25rem 0.75rem;
   text-align: center;
   color: var(--text-secondary);
   font-size: 0.84rem;
+}
+
+@media (max-width: 640px) {
+  .wizard-team-config-list {
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .wizard-leader-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .wizard-leader-select,
+  .wizard-leader-inputs .input-field,
+  .wizard-team-name-input {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+
+  .wizard-leader-inputs {
+    flex-direction: column;
+  }
+
+  .wizard-team-name-row {
+    flex-wrap: wrap;
+  }
+
+  .wizard-team-name-input {
+    max-width: none;
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .wizard-source-tab {
+    min-height: 44px;
+  }
 }
 
 @media (max-width: 560px) {

@@ -182,6 +182,47 @@
 .chipOk { background: rgba(16, 185, 129, 0.14); color: #34d399; }
 .chipError { background: rgba(239, 68, 68, 0.14); color: #fca5a5; }
 
+.roleCell { display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-width: 140px; }
+
+.roleBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.roleBadge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.roleMember { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.28); color: #cbd5e1; }
+.roleLeader { background: rgba(59, 130, 246, 0.18); border-color: rgba(59, 130, 246, 0.55); color: #93c5fd; }
+.roleAssistant { background: rgba(16, 185, 129, 0.18); border-color: rgba(16, 185, 129, 0.55); color: #6ee7b7; }
+
+.roleSelect {
+  width: 100%;
+  min-width: 132px;
+  min-height: 34px;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  background: var(--surface-secondary);
+  color: var(--text-primary);
+  font-size: 0.74rem;
+  outline: none;
+}
+.roleSelect:focus { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.4); }
+.roleSelect:disabled { opacity: 0.55; cursor: wait; }
+
 .rowActions { display: flex; gap: 0.15rem; }
 
 /* Shared labels for the email template editor */
@@ -290,6 +331,13 @@
 @media (max-width: 820px) {
   .emailGrid { grid-template-columns: 1fr; gap: 1rem; }
   .buttonFields { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .roleCell { min-width: 128px; }
+  .roleSelect { min-height: 44px; font-size: 0.82rem; }
+  .btn { min-height: 44px; }
+  .iconBtn { width: 38px; height: 38px; }
 }
 
 @media (max-width: 560px) {

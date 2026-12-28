@@ -72,6 +72,7 @@ tab or the columns: the app reads and writes them by header name.
 | `Email` | Lower-cased email address. |
 | `Phone` | WhatsApp number, normalised (Nigerian numbers become `234...`). |
 | `Team` | Team assigned when the registrant is imported into a new edition from the launch wizard (or typed in manually). The admin page shows "Unassigned" when blank. |
+| `Role` | `Member` (default), `Team Leader` or `Assistant Leader`. Set from the **Designation** column on the **Registrants** tab. Team Leaders and Assistant Leaders are kept out of the regular member pool in the launch wizard and offered in the Step 3 dropdowns instead. Older rows without a value are treated as `Member`. |
 | `Status` | `Active` for normal registrants. |
 | `Email_Status` | `Pending welcome`, `Welcome sent`, `Reminder sent`, or an error such as `Welcome failed: ...` / `Failed: ...`. |
 | `Welcome_Sent_At` | When the welcome email succeeded. |
@@ -288,17 +289,23 @@ have loaded. Treat them as a rough interest signal - see
 ### Export CSV
 
 Click **Export CSV** to download `registrations.csv` with name, email, phone,
-team, email status, welcome date, reminders, opens, first open date,
-registration date and the extra form answers (JSON). It exports everyone loaded
-on the page (not just search results).
+team, designation, email status, welcome date, reminders, opens, first open
+date, registration date and the extra form answers (JSON). It exports everyone
+loaded on the page (not just search results).
 
-### Handle unsubscribes and teams
+### Handle unsubscribes, designations and teams
 
 - When someone asks to stop receiving mail, set their `Unsubscribed` cell to
   `TRUE` in the sheet. The app will skip them from then on. (Emails ask people
   to reply "unsubscribe", so a human must update the sheet.)
 - To assign a team, type it into the `Team` column. The admin table shows it
   automatically.
+- To label someone as a Team Leader or Assistant Leader, pick it in the
+  **Designation** dropdown on their row (or set the `Role` column in the sheet).
+  Leaders get a blue badge and assistants a green badge. The toolbar has filters
+  for **Team Leaders**, **Assistant Leaders**, **Members only** and **Unassigned
+  participants** (active registrants with no team yet). Changing a designation
+  saves immediately to the sheet.
 
 ### Start a new reading from registrations
 
@@ -314,11 +321,23 @@ Edition bar), set the edition details in Step 1, then in Step 2 choose the
   cannot be imported (the tracker needs a number for WhatsApp links).
 - Registrants already placed in a team show **In Team ...**; leave them
   unchecked for a fresh edition.
+- Anyone labeled **Team Leader** or **Assistant Leader** on the Registrants tab
+  is excluded from the member pool (auto-selection, **Select all eligible** and
+  the checkbox are disabled) and shows their role badge instead. Their labels
+  are loaded when the wizard opens; use **Refresh designations** in Step 3 after
+  changing one in another tab.
 - Grouping, team count, leaders, PINs, the readiness audit and launch all work
-  exactly as before. On launch, each imported registration's `Team` column is
-  updated with the team it was placed in, so it is not imported again next
-  time.
+  as before. On launch, each imported registration's `Team` column is updated
+  with the team it was placed in (including the Team Leader and Assistant
+  Leader chosen from the registry), so nobody is imported again next time.
 - Spreadsheet upload is still available as a fallback tab.
+
+In **Step 3** the Team Leader and Assistant Leader fields are smart dropdowns
+filled with registrants labeled for those roles. Selecting someone fills their
+name and phone number and generates the WhatsApp link automatically; each
+leader/assistant can only be assigned to one team in the launch. **Enter
+manually…** is still available per team (and for spreadsheet launches), so a
+leader who has not been labeled in the registry can still be typed in.
 
 As with any edition launch, pick **Start Fresh Edition** to archive and reset
 the live tracker, or **Append to Active Roster** to add the new teams to the
@@ -413,7 +432,7 @@ read anything. "No opens" does not mean "not read".
 | `src/lib/registrations/formSchema.js` | Default fields, schema normalisation, answer validation. |
 | `src/lib/registrations/forms.js` | Reads/writes the editable form definition and email templates (Registration_Form tab). |
 | `src/lib/registrations/send.js` | Builds an email from the saved templates, sends it through Resend, updates the row. |
-| `src/app/api/registrations/route.js` | Public registration (POST) and registration list (GET). |
+| `src/app/api/registrations/route.js` | Public registration (POST), registration list (GET), role/registration update (PUT) and delete (DELETE). |
 | `src/app/api/registrations/form/route.js` | Public form definition (GET) and admin save (PUT). |
 | `src/app/api/registrations/email-templates/route.js` | Admin read (GET) and save (PUT) for the email templates. |
 | `src/app/api/registrations/email/route.js` | Admin send endpoint, max 15 emails per request. |

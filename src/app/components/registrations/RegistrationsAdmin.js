@@ -24,6 +24,19 @@ import styles from "./RegistrationsAdmin.module.css";
 
 const BATCH_SIZE = 15;
 
+const ROLE_OPTIONS = ["Member", "Team Leader", "Assistant Leader"];
+
+function roleOf(registration) {
+  const role = String(registration?.role || "").trim();
+  return ROLE_OPTIONS.includes(role) ? role : "Member";
+}
+
+function roleBadgeClass(role, styles) {
+  if (role === "Team Leader") return styles.roleLeader;
+  if (role === "Assistant Leader") return styles.roleAssistant;
+  return styles.roleMember;
+}
+
 const TABS = [
   { id: "form", label: "Form", icon: ClipboardList },
   { id: "emails", label: "Emails", icon: Mail },
@@ -39,6 +52,8 @@ export default function RegistrationsAdmin() {
   const [progress, setProgress] = useState(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [roleSavingId, setRoleSavingId] = useState("");
   const [answersFilter, setAnswersFilter] = useState("all");
   const [selectedQuestion, setSelectedQuestion] = useState("");
   const [reminderMessage, setReminderMessage] = useState("");
@@ -113,6 +128,30 @@ export default function RegistrationsAdmin() {
     [registrations]
   );
 
+  async function updateRegistrantRole(id, newRole) {
+    setRoleSavingId(id);
+    setError("");
+    try {
+      const res = await fetch("/api/registrations", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, patch: { role: newRole } }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.ok) throw new Error(json.error || "Failed to update role");
+      const savedRole = json.registration?.role || newRole;
+      setData(prev => ({
+        ...prev,
+        registrations: prev.registrations.map(r => r.id === id ? { ...r, role: savedRole } : r)
+      }));
+      setToast({ type: "success", message: `Updated designation to ${savedRole}.` });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setRoleSavingId("");
+    }
+  }
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return registrations.filter(r => {
@@ -122,12 +161,18 @@ export default function RegistrationsAdmin() {
       if (statusFilter === "welcomed" && r.emailStatus !== "Welcome sent") return false;
       if (statusFilter === "unsubscribed" && !r.unsubscribed) return false;
 
+      const role = roleOf(r);
+      if (roleFilter === "leader" && role !== "Team Leader") return false;
+      if (roleFilter === "assistant" && role !== "Assistant Leader") return false;
+      if (roleFilter === "member" && role !== "Member") return false;
+      if (roleFilter === "unassigned" && (String(r.team || "").trim() || String(r.status || "").toLowerCase() === "inactive")) return false;
+
       const answerKeys = Object.keys(r.formData || {});
       if (answersFilter === "has_answers" && answerKeys.length === 0) return false;
       if (answersFilter === "no_answers" && answerKeys.length > 0) return false;
 
       if (!q) return true;
-      const baseMatch = [r.name, r.email, r.phone, r.team, r.emailStatus].some(value =>
+      const baseMatch = [r.name, r.email, r.phone, r.team, r.role, r.emailStatus].some(value =>
         String(value || "").toLowerCase().includes(q)
       );
       if (baseMatch) return true;
@@ -135,7 +180,7 @@ export default function RegistrationsAdmin() {
         (Array.isArray(val) ? val.join(" ") : String(val || "")).toLowerCase().includes(q)
       );
     });
-  }, [registrations, search, statusFilter, answersFilter]);
+  }, [registrations, search, statusFilter, roleFilter, answersFilter]);
 
   // Stored answers are keyed by field id; show the question labels the
   // registrant actually saw instead of ids like "new_question_2_copy".
@@ -294,9 +339,9 @@ export default function RegistrationsAdmin() {
   }
 
   function exportCsv() {
-    const header = ["Name", "Email", "Phone", "Team", "Email status", "Welcome sent", "Reminders", "Opens", "Opened at", "Registered on", "Form answers"];
+    const header = ["Name", "Email", "Phone", "Team", "Designation", "Email status", "Welcome sent", "Reminders", "Opens", "Opened at", "Registered on", "Form answers"];
     const rows = registrations.map(r => [
-      r.name, r.email, r.phone, r.team, r.emailStatus, r.welcomeSentAt, r.reminderCount, r.openCount, r.openedAt, r.timestamp,
+      r.name, r.email, r.phone, r.team, roleOf(r), r.emailStatus, r.welcomeSentAt, r.reminderCount, r.openCount, r.openedAt, r.timestamp,
       JSON.stringify(r.formData || {}),
     ]);
     const csv = [header, ...rows]
@@ -567,6 +612,13 @@ export default function RegistrationsAdmin() {
                 <option value="pending">Welcome pending</option>
                 <option value="unsubscribed">Unsubscribed</option>
               </select>
+              <select className={styles.search} value={roleFilter} onChange={e => setRoleFilter(e.target.value)} aria-label="Filter by role">
+                <option value="all">All designations</option>
+                <option value="leader">Team Leaders</option>
+                <option value="assistant">Assistant Leaders</option>
+                <option value="member">Members only</option>
+                <option value="unassigned">Unassigned participants</option>
+              </select>
               <select className={styles.search} value={answersFilter} onChange={e => setAnswersFilter(e.target.value)} aria-label="Filter by form answers">
                 <option value="all">All registrants</option>
                 <option value="has_answers">Has answers</option>
@@ -599,6 +651,7 @@ export default function RegistrationsAdmin() {
                     <th>Name</th>
                     <th>Contact</th>
                     <th>Team</th>
+                    <th>Designation</th>
                     <th>Registered</th>
                     <th>Email status</th>
                     <th>Opens</th>
@@ -608,7 +661,9 @@ export default function RegistrationsAdmin() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filtered.map(reg => (
+                  {filtered.map(reg => {
+                    const role = roleOf(reg);
+                    return (
                     <tr key={reg.id}>
                       <td className={styles.nameCell}>{reg.name}</td>
                       <td>
@@ -616,6 +671,22 @@ export default function RegistrationsAdmin() {
                         <div className={styles.muted}>{reg.phone}</div>
                       </td>
                       <td>{reg.team || <span className={styles.muted}>Unassigned</span>}</td>
+                      <td>
+                        <div className={styles.roleCell}>
+                          <span className={`${styles.roleBadge} ${roleBadgeClass(role, styles)}`}>{role}</span>
+                          <select
+                            className={styles.roleSelect}
+                            aria-label={`Designation for ${reg.name}`}
+                            value={role}
+                            disabled={roleSavingId === reg.id}
+                            onChange={(e) => updateRegistrantRole(reg.id, e.target.value)}
+                          >
+                            {ROLE_OPTIONS.map(option => (
+                              <option key={option} value={option}>{option}</option>
+                            ))}
+                          </select>
+                        </div>
+                      </td>
                       <td className={styles.muted}>
                         {reg.timestamp ? new Date(reg.timestamp).toLocaleString() : "—"}
                       </td>
@@ -688,7 +759,8 @@ export default function RegistrationsAdmin() {
                         </div>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

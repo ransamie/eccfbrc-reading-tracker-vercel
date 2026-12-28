@@ -32,6 +32,25 @@ function generate4DigitPin() {
   return String(Math.floor(1000 + Math.random() * 9000));
 }
 
+function roleKind(role) {
+  const value = String(role || "").trim().toLowerCase();
+  if (value === "team leader") return "leader";
+  if (value === "assistant leader") return "assistant";
+  return "member";
+}
+
+function isLeaderRole(role) {
+  return roleKind(role) !== "member";
+}
+
+function isRegistrantImportable(reg) {
+  return Boolean(normalizePhone(reg?.phone)) &&
+    String(reg?.status || "").toLowerCase() !== "inactive" &&
+    !isLeaderRole(reg?.role);
+}
+
+const MANUAL_LEADER = "__manual__";
+
 const PHONE_KEYWORDS = ["phone", "whatsapp", "mobile", "contact", "tel", "number"];
 const FIRST_NAME_KEYWORDS = ["first name", "firstname", "first_name", "given name", "first"];
 const SURNAME_KEYWORDS = ["surname", "last name", "lastname", "last_name", "family name"];
@@ -104,19 +123,22 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
       setRegistrations(list);
       setSelectedRegIds(prev => {
         if (!autoSelect) {
-          // Refresh: keep the admin's choices, dropping people who no longer exist.
+          // Refresh: keep the admin's choices, dropping people who no longer exist
+          // or who have since been labeled as a Team Leader / Assistant Leader.
           if (prev.size === 0) return prev;
-          const available = new Set(list.map(r => r.id));
-          const next = new Set([...prev].filter(id => available.has(id)));
+          const byId = new Map(list.map(r => [r.id, r]));
+          const next = new Set([...prev].filter(id => {
+            const reg = byId.get(id);
+            return Boolean(reg) && !isLeaderRole(reg.role);
+          }));
           return next.size === prev.size ? prev : next;
         }
-        // Initial load: pre-select everyone ready to be placed in a team.
+        // Initial load: pre-select unassigned members ready for the regular pool,
+        // excluding anyone labeled as a Team Leader or Assistant Leader.
         const next = new Set();
         list.forEach(r => {
-          const phoneOk = Boolean(normalizePhone(r.phone));
           const alreadyPlaced = Boolean(String(r.team || "").trim());
-          const inactive = String(r.status || "").toLowerCase() === "inactive";
-          if (phoneOk && !alreadyPlaced && !inactive) next.add(r.id);
+          if (isRegistrantImportable(r) && !alreadyPlaced) next.add(r.id);
         });
         return next;
       });
@@ -269,6 +291,7 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
     const valid = [];
     registrations.forEach(reg => {
       if (!selectedRegIds.has(reg.id)) return;
+      if (!isRegistrantImportable(reg)) return;
       const phoneClean = normalizePhone(reg.phone);
       if (!phoneClean || seen.has(phoneClean)) return;
       seen.add(phoneClean);
@@ -304,9 +327,11 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
         teamNumber: t,
         teamName: teamLabel,
         pin: generate4DigitPin(),
+        leaderRegistrationId: "",
         leaderName: "",
         leaderPhone: "",
         leaderWaLink: "",
+        assistantRegistrationId: "",
         assistantName: "",
         assistantPhone: "",
         assistantWaLink: "",
@@ -324,7 +349,7 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
       });
     });
 
-    // Team leader & assistant names/phones are left empty for manual entry
+    // Leaders and assistants are selected from the registry (or entered manually) in Step 3.
 
     setGroupedTeams(teams);
     setPreviewTeamIdx(0);
@@ -339,9 +364,6 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
   }, [cleanValidMembers, numTeams, teamNamePrefix]);
 
   // Registration picker helpers
-  const isRegistrantImportable = (reg) =>
-    Boolean(normalizePhone(reg.phone)) && String(reg.status || "").toLowerCase() !== "inactive";
-
   const toggleRegistration = (id) => {
     setSelectedRegIds(prev => {
       const next = new Set(prev);
@@ -353,7 +375,9 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
 
   const selectAllEligibleRegistrations = () => {
     setSelectedRegIds(new Set(
-      registrations.filter(r => isRegistrantImportable(r) && !String(r.team || "").trim()).map(r => r.id)
+      registrations
+        .filter(r => isRegistrantImportable(r) && !String(r.team || "").trim())
+        .map(r => r.id)
     ));
   };
 
@@ -363,9 +387,41 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
     const q = regSearch.trim().toLowerCase();
     if (!q) return registrations;
     return registrations.filter(r =>
-      [r.name, r.email, r.phone, r.team].some(value => String(value || "").toLowerCase().includes(q))
+      [r.name, r.email, r.phone, r.team, r.role].some(value => String(value || "").toLowerCase().includes(q))
     );
   }, [registrations, regSearch]);
+
+  // Team leaders and assistants labeled in the registration registry (Step 3).
+  const teamLeaderOptions = useMemo(
+    () => registrations
+      .filter(r => roleKind(r.role) === "leader")
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""))),
+    [registrations]
+  );
+  const assistantLeaderOptions = useMemo(
+    () => registrations
+      .filter(r => roleKind(r.role) === "assistant")
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""))),
+    [registrations]
+  );
+
+  const leaderRoleUsage = useMemo(() => {
+    const usage = new Map();
+    groupedTeams.forEach((team, idx) => {
+      if (team.leaderRegistrationId && team.leaderRegistrationId !== MANUAL_LEADER) {
+        usage.set(team.leaderRegistrationId, { idx, slot: "leader" });
+      }
+      if (team.assistantRegistrationId && team.assistantRegistrationId !== MANUAL_LEADER) {
+        usage.set(team.assistantRegistrationId, { idx, slot: "assistant" });
+      }
+    });
+    return usage;
+  }, [groupedTeams]);
+
+  const isLeaderUsedElsewhere = (registrationId, teamIdx, slot) => {
+    const usage = leaderRoleUsage.get(registrationId);
+    return Boolean(usage) && !(usage.idx === teamIdx && usage.slot === slot);
+  };
 
   const updateTeamName = (teamIdx, newName) => {
     setGroupedTeams(prev => {
@@ -389,6 +445,41 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
       if (field === "assistantPhone") {
         const c = normalizePhone(val);
         t.assistantWaLink = c ? `https://wa.me/${c}` : "";
+      }
+      updated[teamIdx] = t;
+      return updated;
+    });
+  };
+
+  // Picks a labeled Team Leader / Assistant Leader from the registry and fills
+  // their name, phone and WhatsApp link automatically. "__manual__" switches
+  // the team card to free-text entry, and "" clears the slot.
+  const selectTeamLeader = (teamIdx, slot, value) => {
+    const keys = slot === "leader"
+      ? { id: "leaderRegistrationId", name: "leaderName", phone: "leaderPhone", wa: "leaderWaLink" }
+      : { id: "assistantRegistrationId", name: "assistantName", phone: "assistantPhone", wa: "assistantWaLink" };
+
+    setGroupedTeams(prev => {
+      const updated = [...prev];
+      const t = { ...updated[teamIdx] };
+      if (value === MANUAL_LEADER) {
+        t[keys.id] = MANUAL_LEADER;
+        t[keys.name] = "";
+        t[keys.phone] = "";
+        t[keys.wa] = "";
+      } else if (!value) {
+        t[keys.id] = "";
+        t[keys.name] = "";
+        t[keys.phone] = "";
+        t[keys.wa] = "";
+      } else {
+        const reg = registrations.find(r => r.id === value);
+        if (!reg) return prev;
+        const phoneClean = normalizePhone(reg.phone);
+        t[keys.id] = reg.id;
+        t[keys.name] = String(reg.name || "").trim();
+        t[keys.phone] = String(reg.phone || "").trim();
+        t[keys.wa] = phoneClean ? `https://wa.me/${phoneClean}` : "";
       }
       updated[teamIdx] = t;
       return updated;
@@ -535,6 +626,11 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
     try {
       const allMembersPayload = [];
       const importedRegistrations = [];
+      const addRegistrationTeam = (registrationId, teamName) => {
+        if (!registrationId || registrationId === MANUAL_LEADER) return;
+        if (importedRegistrations.some(r => r.id === registrationId)) return;
+        importedRegistrations.push({ id: registrationId, team: teamName });
+      };
       groupedTeams.forEach(t => {
         t.members.forEach(m => {
           allMembersPayload.push({
@@ -544,10 +640,12 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
             System_ID: m.systemId,
             Status: "Active"
           });
-          if (m.registrationId) {
-            importedRegistrations.push({ id: m.registrationId, team: t.teamName });
-          }
+          addRegistrationTeam(m.registrationId, t.teamName);
         });
+        // Tag selected leaders/assistants with their team too so they are not
+        // offered again as unassigned registrants.
+        addRegistrationTeam(t.leaderRegistrationId, t.teamName);
+        addRegistrationTeam(t.assistantRegistrationId, t.teamName);
       });
 
       const credentialsPayload = groupedTeams.map(t => ({
@@ -1025,13 +1123,17 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
                     ) : filteredRegistrations.map(reg => {
                       const phoneClean = normalizePhone(reg.phone);
                       const inactive = String(reg.status || "").toLowerCase() === "inactive";
-                      const canImport = Boolean(phoneClean) && !inactive;
+                      const leaderKind = roleKind(reg.role);
+                      const leaderRole = leaderKind !== "member";
+                      const canImport = isRegistrantImportable(reg);
                       const checked = selectedRegIds.has(reg.id);
-                      const blockedReason = !phoneClean
-                        ? "Needs a valid WhatsApp number before it can be grouped"
-                        : inactive
-                          ? "This registration is marked inactive"
-                          : undefined;
+                      const blockedReason = leaderRole
+                        ? `Labeled as ${reg.role} — assign them as a leader in Step 3 instead of the member pool`
+                        : !phoneClean
+                          ? "Needs a valid WhatsApp number before it can be grouped"
+                          : inactive
+                            ? "This registration is marked inactive"
+                            : undefined;
                       return (
                         <label
                           key={reg.id}
@@ -1051,6 +1153,11 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
                             </div>
                           </div>
                           <div className="wizard-reg-badges">
+                            {leaderRole && (
+                              <span className={`wizard-reg-badge ${leaderKind === "leader" ? "leader" : "assistant"}`}>
+                                {reg.role}
+                              </span>
+                            )}
                             {!phoneClean && <span className="wizard-reg-badge warn">Missing number</span>}
                             {inactive && <span className="wizard-reg-badge warn">Inactive</span>}
                             {reg.team ? (
@@ -1063,8 +1170,12 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
                       );
                     })}
                   </div>
-                  {registrations.some(r => !normalizePhone(r.phone) || String(r.status || "").toLowerCase() === "inactive") && (
+                  {(registrations.some(r => isLeaderRole(r.role)) ||
+                    registrations.some(r => !normalizePhone(r.phone) || String(r.status || "").toLowerCase() === "inactive")) && (
                     <p style={{ margin: "0.65rem 0 0 0", fontSize: "0.74rem", color: "var(--text-secondary)" }}>
+                      {registrations.some(r => isLeaderRole(r.role))
+                        ? `${registrations.filter(r => isLeaderRole(r.role)).length} labeled leader/assistant${registrations.filter(r => isLeaderRole(r.role)).length === 1 ? "" : "s"} kept out of the member pool and offered in Step 3. `
+                        : ""}
                       Registrations without a WhatsApp number or marked inactive are skipped. You can add them to a team manually from the dashboard after launch.
                     </p>
                   )}
@@ -1448,35 +1559,61 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
                 Configure individual team names, designate Leaders and Assistant Leaders, and review the generated 4-digit team login PINs.
               </p>
             </div>
-            <button 
-              onClick={regenerateAllPins}
-              className="btn-secondary"
-              style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.8rem", padding: "0.4rem 0.8rem" }}
-            >
-              <RefreshCw size={13} />
-              <span>Regenerate All PINs</span>
-            </button>
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => loadRegistrations(false)}
+                disabled={registrationsLoading}
+                className="btn-secondary"
+                title="Reload Team Leader and Assistant Leader labels from Registrations"
+                style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.8rem", padding: "0.4rem 0.8rem" }}
+              >
+                <RefreshCw size={13} className={registrationsLoading ? "spin" : ""} />
+                <span>{registrationsLoading ? "Refreshing…" : "Refresh designations"}</span>
+              </button>
+              <button 
+                onClick={regenerateAllPins}
+                className="btn-secondary"
+                style={{ display: "inline-flex", alignItems: "center", gap: "0.4rem", fontSize: "0.8rem", padding: "0.4rem 0.8rem" }}
+              >
+                <RefreshCw size={13} />
+                <span>Regenerate All PINs</span>
+              </button>
+            </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "1rem", maxHeight: "500px", overflowY: "auto", paddingRight: "0.5rem", marginBottom: "1.5rem" }}>
-            {groupedTeams.map((team, idx) => (
-              <div key={idx} style={{
-                background: "rgba(255, 255, 255, 0.02)",
-                border: "1px solid var(--border-light)",
-                borderRadius: "0.65rem",
-                padding: "1rem"
-              }}>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "0.75rem", marginBottom: "0.85rem" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", flex: "1 1 280px" }}>
-                    <label style={{ fontSize: "0.82rem", fontWeight: "700", color: "#93C5FD", whiteSpace: "nowrap" }}>
+          {(teamLeaderOptions.length === 0 || assistantLeaderOptions.length === 0) && (
+            <div className="wizard-leader-hint">
+              <Info size={15} />
+              <span>
+                Label Team Leaders and Assistant Leaders in{" "}
+                <a href="/admin/registrations" target="_blank" rel="noreferrer">Registrations &rarr; Designation</a>, then
+                refresh. You can also choose &ldquo;Enter manually&rdquo; for any team.
+              </span>
+            </div>
+          )}
+
+          <div className="wizard-team-config-list">
+            {groupedTeams.map((team, idx) => {
+              const leaderValue = team.leaderRegistrationId
+                ? team.leaderRegistrationId
+                : (team.leaderName || team.leaderPhone ? MANUAL_LEADER : "");
+              const assistantValue = team.assistantRegistrationId
+                ? team.assistantRegistrationId
+                : (team.assistantName || team.assistantPhone ? MANUAL_LEADER : "");
+              return (
+              <div key={idx} className="wizard-team-config-card">
+                <div className="wizard-team-config-head">
+                  <div className="wizard-team-name-row">
+                    <label htmlFor={`team-name-${idx}`} style={{ fontSize: "0.82rem", fontWeight: "700", color: "#93C5FD", whiteSpace: "nowrap" }}>
                       Team Name:
                     </label>
                     <input 
+                      id={`team-name-${idx}`}
                       type="text" 
                       value={team.teamName} 
                       onChange={e => updateTeamName(idx, e.target.value)}
-                      className="input-field" 
-                      style={{ margin: 0, padding: "0.4rem 0.75rem", fontSize: "0.9rem", fontWeight: "700", color: "#F9FAFB", maxWidth: "240px", height: "36px" }}
+                      className="input-field wizard-team-name-input" 
                       placeholder={`Team ${String(idx + 1).padStart(2, '0')}`}
                     />
                     <span style={{ fontSize: "0.78rem", background: "rgba(255, 255, 255, 0.08)", padding: "0.2rem 0.6rem", borderRadius: "9999px", color: "var(--text-secondary)", whiteSpace: "nowrap" }}>
@@ -1484,7 +1621,7 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
                     </span>
                   </div>
 
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                  <div className="wizard-team-pin-row">
                     <span style={{ fontSize: "0.8rem", color: "var(--text-secondary)" }}>Team Login PIN:</span>
                     <span style={{
                       fontFamily: "monospace",
@@ -1511,57 +1648,112 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
                   </div>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "1rem" }}>
-                  <div>
-                    <label className="label" style={{ fontSize: "0.78rem", fontWeight: "600", marginBottom: "0.35rem" }}>
-                      Team Leader Full Name & WhatsApp Phone:
+                <div className="wizard-leader-grid">
+                  <div className="wizard-leader-field">
+                    <label htmlFor={`team-leader-${idx}`} className="label" style={{ fontSize: "0.78rem", fontWeight: "600", marginBottom: "0.35rem" }}>
+                      Team Leader:
                     </label>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
-                      <input 
-                        type="text" 
-                        placeholder="Full Name (First & Surname)"
-                        className="input-field" 
-                        style={{ fontSize: "0.82rem", margin: 0, flex: "1 1 55%", height: "36px" }}
-                        value={team.leaderName}
-                        onChange={e => updateTeamLeader(idx, "leaderName", e.target.value)}
-                      />
-                      <input 
-                        type="text" 
-                        placeholder="WhatsApp (e.g. 080...)"
-                        className="input-field" 
-                        style={{ fontSize: "0.82rem", margin: 0, flex: "1 1 45%", height: "36px" }}
-                        value={team.leaderPhone}
-                        onChange={e => updateTeamLeader(idx, "leaderPhone", e.target.value)}
-                      />
-                    </div>
+                    <select
+                      id={`team-leader-${idx}`}
+                      className="input-field wizard-leader-select"
+                      value={leaderValue}
+                      onChange={e => selectTeamLeader(idx, "leader", e.target.value)}
+                    >
+                      <option value="">Select a Team Leader&hellip;</option>
+                      {teamLeaderOptions.map(reg => {
+                        const used = isLeaderUsedElsewhere(reg.id, idx, "leader");
+                        const noPhone = !normalizePhone(reg.phone);
+                        return (
+                          <option key={reg.id} value={reg.id} disabled={used || noPhone}>
+                            {reg.name || "Unnamed registrant"}{noPhone ? " (no WhatsApp number)" : used ? " (assigned)" : ""}
+                          </option>
+                        );
+                      })}
+                      <option value={MANUAL_LEADER}>Enter manually&hellip;</option>
+                    </select>
+                    {leaderValue === MANUAL_LEADER ? (
+                      <div className="wizard-leader-inputs">
+                        <input 
+                          type="text" 
+                          aria-label={`Team ${idx + 1} leader full name`}
+                          placeholder="Full Name (First & Surname)"
+                          className="input-field" 
+                          value={team.leaderName}
+                          onChange={e => updateTeamLeader(idx, "leaderName", e.target.value)}
+                        />
+                        <input 
+                          type="text" 
+                          aria-label={`Team ${idx + 1} leader WhatsApp number`}
+                          placeholder="WhatsApp (e.g. 080...)"
+                          className="input-field" 
+                          value={team.leaderPhone}
+                          onChange={e => updateTeamLeader(idx, "leaderPhone", e.target.value)}
+                        />
+                      </div>
+                    ) : leaderValue ? (
+                      <div className="wizard-leader-selected">
+                        <span>{team.leaderPhone || "No WhatsApp number"}</span>
+                        {team.leaderWaLink && (
+                          <a href={team.leaderWaLink} target="_blank" rel="noreferrer">WhatsApp link</a>
+                        )}
+                      </div>
+                    ) : null}
                   </div>
 
-                  <div>
-                    <label className="label" style={{ fontSize: "0.78rem", fontWeight: "600", marginBottom: "0.35rem" }}>
-                      Assistant Leader Full Name & Phone (Optional):
+                  <div className="wizard-leader-field">
+                    <label htmlFor={`team-assistant-${idx}`} className="label" style={{ fontSize: "0.78rem", fontWeight: "600", marginBottom: "0.35rem" }}>
+                      Assistant Leader (Optional):
                     </label>
-                    <div style={{ display: "flex", gap: "0.5rem" }}>
-                      <input 
-                        type="text" 
-                        placeholder="Full Name (Optional)"
-                        className="input-field" 
-                        style={{ fontSize: "0.82rem", margin: 0, flex: "1 1 55%", height: "36px" }}
-                        value={team.assistantName}
-                        onChange={e => updateTeamLeader(idx, "assistantName", e.target.value)}
-                      />
-                      <input 
-                        type="text" 
-                        placeholder="WhatsApp (Optional)"
-                        className="input-field" 
-                        style={{ fontSize: "0.82rem", margin: 0, flex: "1 1 45%", height: "36px" }}
-                        value={team.assistantPhone}
-                        onChange={e => updateTeamLeader(idx, "assistantPhone", e.target.value)}
-                      />
-                    </div>
+                    <select
+                      id={`team-assistant-${idx}`}
+                      className="input-field wizard-leader-select"
+                      value={assistantValue}
+                      onChange={e => selectTeamLeader(idx, "assistant", e.target.value)}
+                    >
+                      <option value="">No assistant</option>
+                      {assistantLeaderOptions.map(reg => {
+                        const used = isLeaderUsedElsewhere(reg.id, idx, "assistant");
+                        const noPhone = !normalizePhone(reg.phone);
+                        return (
+                          <option key={reg.id} value={reg.id} disabled={used || noPhone}>
+                            {reg.name || "Unnamed registrant"}{noPhone ? " (no WhatsApp number)" : used ? " (assigned)" : ""}
+                          </option>
+                        );
+                      })}
+                      <option value={MANUAL_LEADER}>Enter manually&hellip;</option>
+                    </select>
+                    {assistantValue === MANUAL_LEADER ? (
+                      <div className="wizard-leader-inputs">
+                        <input 
+                          type="text" 
+                          aria-label={`Team ${idx + 1} assistant full name`}
+                          placeholder="Full Name (Optional)"
+                          className="input-field" 
+                          value={team.assistantName}
+                          onChange={e => updateTeamLeader(idx, "assistantName", e.target.value)}
+                        />
+                        <input 
+                          type="text" 
+                          aria-label={`Team ${idx + 1} assistant WhatsApp number`}
+                          placeholder="WhatsApp (Optional)"
+                          className="input-field" 
+                          value={team.assistantPhone}
+                          onChange={e => updateTeamLeader(idx, "assistantPhone", e.target.value)}
+                        />
+                      </div>
+                    ) : assistantValue ? (
+                      <div className="wizard-leader-selected">
+                        <span>{team.assistantPhone || "No WhatsApp number"}</span>
+                        {team.assistantWaLink && (
+                          <a href={team.assistantWaLink} target="_blank" rel="noreferrer">WhatsApp link</a>
+                        )}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between" }}>
