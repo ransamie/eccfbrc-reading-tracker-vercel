@@ -26,12 +26,12 @@ export async function getRegistrationsSheet() {
   if (!sheet) {
     sheet = await db.addSheet({ title: SHEET_TITLE, headerValues: HEADERS });
   } else {
-    await sheet.loadHeaderRow().catch(() => {});
+    await sheet.loadHeaderRow().catch(() => { });
     // Ensure all expected headers exist on older sheets (e.g. Form_Data, Open_Count, Opened_At).
     if (sheet.headerValues?.length) {
       const missing = HEADERS.filter(h => !sheet.headerValues.includes(h));
       if (missing.length) {
-        await sheet.setHeaderRow([...sheet.headerValues, ...missing]).catch(() => {});
+        await sheet.setHeaderRow([...sheet.headerValues, ...missing]).catch(() => { });
       }
     }
   }
@@ -147,6 +147,13 @@ export async function updateSheetRow(rowObject, patch) {
   }
   await rowObject.save();
   return rowToRegistration(rowObject);
+}
+
+export async function updateRegistration(id, patch) {
+  const sheet = await getRegistrationsSheet();
+  const rows = await sheet.getRows();
+  const row = rows.find(r => r.get("Registration_ID") === id);
+  return updateSheetRow(row, patch); // null if the row isn't found
 }
 
 
