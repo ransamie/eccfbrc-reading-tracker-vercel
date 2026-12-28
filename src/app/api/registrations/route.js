@@ -84,42 +84,10 @@ export async function PUT(request) {
 export async function POST(request) {
   try {
     const body = await request.json();
-    
-    // Handle admin_bulk_append - bypasses leader assignment and edition settings
-    if (body.action === "admin_bulk_append") {
-      const { members } = body;
-      if (!members || !Array.isArray(members)) {
-        return NextResponse.json({ ok: false, error: "Members array is required" }, { status: 400 });
-      }
-      
-      const createdMembers = [];
-      for (const member of members) {
-        // Create registration without edition/form validation
-        const registration = await createRegistration({
-          name: member.name,
-          email: member.email,
-          phone: member.phone,
-          source: "admin_bulk_append",
-          formData: {}
-        });
-        
-        // Auto-assign as Member role (bypasses leader assignment)
-        await updateRegistrantRole(registration.id, "Member");
-        
-        createdMembers.push({
-          id: registration.id,
-          name: registration.name,
-          role: "Member"
-        });
-      }
-      
-      return NextResponse.json({ 
-        ok: true, 
-        created: createdMembers.length,
-        members: createdMembers
-      });
+    const schema = await getFormSchema();
+    if (isFormClosed(schema)) {
+      return NextResponse.json({ ok: false, error: "This form is no longer accepting responses." }, { status: 403 });
     }
-    
     let values;
     if (body.values && typeof body.values === "object") {
       values = body.values;

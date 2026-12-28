@@ -8,6 +8,7 @@ import AdminTourSpotlight from "./AdminTourSpotlight";
 import LeaderWhatsAppModal from "./LeaderWhatsAppModal";
 import SyncNamesModal from "./SyncNamesModal";
 import AddMemberModal from "./AddMemberModal";
+import BulkAppendModal from "./BulkAppendModal";
 import { HelpCircle } from "lucide-react";
 import { generateGeneralPdfReport, generateTeamPdfReport, generateLeadersPdfReport } from "@/lib/pdfReportGenerator";
 import { toTitleCase } from "@/lib/teamUtils";
@@ -1406,6 +1407,17 @@ export default function AdminDashboard({ onLogout }) {
 
               <button
                 type="button"
+                onClick={() => setShowBulkAppendModal(true)}
+                className="btn-primary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', background: '#10B981', color: 'white', padding: '0.5rem 1rem' }}
+                title="Append multiple members to the active roster without leader assignment"
+              >
+                <UserPlus size={16} />
+                <span>Bulk Append</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setShowSyncNamesModal(true)}
                 className="btn-primary"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', background: '#0284C7', color: 'white', padding: '0.5rem 1rem' }}
@@ -1902,6 +1914,17 @@ export default function AdminDashboard({ onLogout }) {
               >
                 <UserPlus size={16} />
                 <span>+ Add Member</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowBulkAppendModal(true)}
+                className="btn-primary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', background: '#10B981', color: 'white', padding: '0.5rem 0.95rem' }}
+                title="Append multiple members to the active roster at once"
+              >
+                <UserPlus size={16} />
+                <span>Bulk Append</span>
               </button>
 
               <button
@@ -3006,136 +3029,7 @@ export default function AdminDashboard({ onLogout }) {
 
 
 
-/* Bulk Append Members Modal */
-{showBulkAppendModal && (
-  <div style={{
-    position: 'fixed',
-    top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-    backdropFilter: 'blur(8px)',
-    WebkitBackdropFilter: 'blur(8px)',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 9999
-  }}>
-    <div style={{
-      backgroundColor: '#0f172a',
-      border: '1px solid rgba(255, 255, 255, 0.12)',
-      borderRadius: '1rem',
-      maxWidth: '540px',
-      width: '100%',
-      padding: '1.75rem',
-      boxShadow: '0 25px 60px rgba(0, 0, 0, 0.7)',
-      position: 'relative',
-      boxSizing: 'border-box'
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <div style={{
-            width: '40px', height: '40px', borderRadius: '10px',
-            backgroundColor: 'var(--surface-secondary)',
-            border: '1px solid var(--border-light)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#10B981',
-            flexShrink: 0
-          }}>
-            <UserPlus size={20} />
-          </div>
-          <div>
-            <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '800', color: 'var(--text-primary)' }}>
-              Append Members to Active Roster
-            </h3>
-            <p style={{ margin: '0.2rem 0 0 0', color: 'var(--text-secondary)', fontSize: '0.82rem' }}>
-              Add multiple members at once (skips edition & leader assignment)
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={() => setShowBulkAppendModal(false)}
-          style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', padding: '0.2rem' }}
-          title="Close"
-        >
-          <X size={20} />
-        </button>
-      </div>
 
-      <div style={{ marginBottom: '1rem' }}>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <input
-            type="text"
-            placeholder="Name"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
-            style={{ flex: '1', fontSize: '0.9rem' }}
-            required
-          />
-          <input
-            type="tel"
-            placeholder="Phone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            style={{ flex: '1', fontSize: '0.9rem' }}
-            required
-          />
-          <button onClick={() => handleAddMember()} style={{ marginLeft: '0.5rem', fontSize: '0.8rem' }}>+
-        </button>
-        </div>
-        {error && (
-          <div style={{ marginTop: '0.5rem', color: '#F87171', fontSize: '0.8rem' }}>
-            {error}
-          </div>
-        )}
-      </div>
-
-      <div style={{ maxHeight: '300px', overflowY: 'auto', marginBottom: '1rem' }}>
-        {members.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            {members.map((m, i) => (
-              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.5rem', background: 'rgba(255, 255, 255, 0.03)', borderRadius: '4px' }}>
-                <span style={{ flex: '1' }}>{m.name}</span>
-                <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{m.phone}</span>
-                <button
-                  onClick={() => handleRemoveMember(i)}
-                  style={{
-                    marginLeft: '0.5rem',
-                    fontSize: '0.7rem',
-                    color: '#EF4444',
-                    cursor: 'pointer'
-                  }}
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-          No members added yet. Enter name and phone, then click +.
-        </p>}
-      </div>
-
-      <div style={{ justifyContent: 'flex-end', display: 'flex', gap: '0.5rem' }}>
-        <button
-          type="button"
-          onClick={() => setShowBulkAppendModal(false)}
-          className="btn-secondary"
-          style={{ marginRight: '0.5rem' }}
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          onClick={() => handleBulkAppendSubmit(selectedUnassigned)}
-          disabled={submitting}
-          style={{ background: '#10B981', color: 'white', fontWeight: '700' }}
-        >
-          {submitting ? 'Appending...' : 'Append Members'}
-        </button>
-      </div>
-    </div>
-  </div>
-)}
-
-/* Archive & Start New Challenge Modal */
       {/* Archive & Start New Challenge Modal */}
       {archiveModalOpen && (
         <div style={{
@@ -3344,6 +3238,13 @@ export default function AdminDashboard({ onLogout }) {
           setWhatsAppFilterTeam(teamName || "");
           setShowWhatsAppModal(true);
         }}
+      />
+
+      <BulkAppendModal
+        isOpen={showBulkAppendModal}
+        onClose={() => setShowBulkAppendModal(false)}
+        data={data}
+        onSuccess={() => loadData(true)}
       />
     </div>
   );

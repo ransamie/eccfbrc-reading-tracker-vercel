@@ -866,6 +866,160 @@ export async function POST(request) {
       });
     }
 
+    if (action === 'admin_bulk_append') {
+      const { members } = payload || {};
+      if (!Array.isArray(members) || members.length === 0) {
+        return NextResponse.json({ success: false, message: 'Please provide at least one member to append.' }, { status: 400 });
+      }
+
+      const trackerSheet = await getActiveTrackerSheet(db);
+      if (!trackerSheet) {
+        return NextResponse.json({ success: false, message: 'Active Tracker sheet not found.' }, { status: 404 });
+      }
+
+      await trackerSheet.loadHeaderRow();
+      const currentHeaders = [...trackerSheet.headerValues];
+      if (!currentHeaders.includes('System_ID')) {
+        currentHeaders.push('System_ID');
+        if (currentHeaders.length > trackerSheet.columnCount) {
+          await trackerSheet.resize({ rowCount: trackerSheet.rowCount, columnCount: currentHeaders.length + 5 });
+        }
+        await trackerSheet.setHeaderRow(currentHeaders);
+      }
+
+      const existingRows = await trackerSheet.getRows();
+
+      // Gather active teams so auto-assignment can balance the roster.
+      // Prefer the active edition's credentials (supports archived editions too).
+      const globalDataForTeams = await fetchGlobalData();
+      let allTeams = (globalDataForTeams.validTeams || [])
+        .map(t => String(t || '').trim())
+        .filter(t => t && t.toLowerCase() !== 'admin');
+      if (allTeams.length === 0) {
+        allTeams = Array.from(new Set(
+          existingRows.map(r => String(r.get('Team_Name') || r.get('Team') || '').trim()).filter(Boolean)
+        ));
+      }
+      if (allTeams.length === 0) allTeams = ['Team 01'];
+
+      const counts = {};
+      allTeams.forEach(t => { counts[t] = 0; });
+      existingRows.forEach(r => {
+        const rTeam = String(r.get('Team_Name') || r.get('Team') || '').trim();
+        const match = allTeams.find(t => normalizeTeamName(t) === normalizeTeamName(rTeam));
+        if (match) counts[match] += 1;
+      });
+
+      const existingPhones = new Set(
+        existingRows.map(r => sanitizePhoneForSheets(r.get('WhatsApp_Number'))).filter(Boolean)
+      );
+
+      // Continue the existing System_ID sequence.
+      let prefix = "ECCFBRC";
+      let maxSeq = 0;
+      const idRegex = /^([A-Za-z0-9_-]+)-(\d+)$/;
+      existingRows.forEach(r => {
+        const sid = String(r.get('System_ID') || '').trim();
+        const m = sid.match(idRegex);
+        if (m) {
+          prefix = m[1];
+          const num = parseInt(m[2], 10);
+          if (num > maxSeq) maxSeq = num;
+        }
+      });
+      if (maxSeq === 0) maxSeq = existingRows.length;
+
+      const added = [];
+      const skipped = [];
+      const registrationAssignments = [];
+
+      for (const raw of members) {
+        const cleanName = String(raw?.name ?? raw?.fullName ?? '').trim();
+        const cleanPhone = sanitizePhoneForSheets(raw?.phone);
+
+        if (!cleanName || cleanName.length < 2) {
+          skipped.push({ name: cleanName, phone: cleanPhone, reason: 'Invalid name (at least 2 characters).' });
+          continue;
+        }
+        if (!cleanPhone || cleanPhone.length < 7) {
+          skipped.push({ name: cleanName, phone: cleanPhone, reason: 'Invalid WhatsApp phone number.' });
+          continue;
+        }
+        if (existingPhones.has(cleanPhone)) {
+          skipped.push({ name: cleanName, phone: cleanPhone, reason: 'Phone number is already on the active roster.' });
+          continue;
+        }
+
+        const requestedTeam = String(raw?.team || '').trim();
+        let assignedTeam;
+        if (requestedTeam && requestedTeam.toLowerCase() !== 'auto') {
+          const match = allTeams.find(t => normalizeTeamName(t) === normalizeTeamName(requestedTeam));
+          assignedTeam = match || requestedTeam;
+          if (counts[assignedTeam] === undefined) counts[assignedTeam] = 0;
+        } else {
+          const sortedTeams = [...allTeams].sort((a, b) => {
+            const countDiff = (counts[a] || 0) - (counts[b] || 0);
+            if (countDiff !== 0) return countDiff;
+            return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+          });
+          assignedTeam = sortedTeams[0];
+        }
+
+        maxSeq += 1;
+        const padLength = Math.max(3, String(maxSeq).length);
+        const systemId = `${prefix}-${String(maxSeq).padStart(padLength, '0')}`;
+
+        await trackerSheet.addRow({
+          Team_Name: assignedTeam,
+          Member_Name: cleanName,
+          WhatsApp_Number: cleanPhone,
+          Status: 'Active',
+          System_ID: systemId
+        });
+
+        counts[assignedTeam] = (counts[assignedTeam] || 0) + 1;
+        existingPhones.add(cleanPhone);
+
+        added.push({
+          name: cleanName,
+          phone: cleanPhone,
+          team: formatTeamName(assignedTeam),
+          teamName: assignedTeam,
+          systemId
+        });
+
+        if (raw?.registrationId) {
+          registrationAssignments.push({ id: String(raw.registrationId), team: assignedTeam });
+        }
+      }
+
+      if (registrationAssignments.length > 0) {
+        // Mark imported registrants as placed so they are not offered again.
+        await assignRegistrations(registrationAssignments).catch(err => {
+          console.error('Bulk append registration tagging failed:', err);
+        });
+      }
+
+      invalidateCache();
+
+      if (added.length === 0) {
+        return NextResponse.json({
+          success: false,
+          message: skipped[0]?.reason || 'No valid members could be appended.',
+          added,
+          skipped
+        }, { status: 400 });
+      }
+
+      return NextResponse.json({
+        success: true,
+        created: added.length,
+        added,
+        skipped,
+        message: `Appended ${added.length} member${added.length === 1 ? '' : 's'} to the active roster.`
+      });
+    }
+
     if (action === 'admin_add_member') {
       const { fullName, phone, team } = payload || {};
 
