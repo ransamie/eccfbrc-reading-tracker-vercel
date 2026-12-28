@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
-import { ChevronLeft, ChevronRight, CalendarDays, RefreshCw, LogOut, Trophy, Check, Search, BookOpen, Sparkles, CheckCheck, BarChart3, Users, Settings, FileText, X, Activity, FileDown, Archive, FolderArchive, Layers, PlusCircle, AlertTriangle, Sliders, Save, UserPlus, KeyRound, ShieldCheck, UploadCloud, AlertCircle, Trash2, Power, Lock, Unlock, MessageSquare, FileSpreadsheet, Clock, History, Play, ArrowLeft, Menu } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, RefreshCw, LogOut, Trophy, Quote, Check, Search, BookOpen, Sparkles, CheckCheck, BarChart3, Users, Settings, FileText, X, Activity, FileDown, Archive, FolderArchive, Layers, PlusCircle, AlertTriangle, Sliders, Save, UserPlus, KeyRound, ShieldCheck, UploadCloud, AlertCircle, Trash2, Power, Lock, Unlock, MessageSquare, FileSpreadsheet, Clock, History, Play, ArrowLeft, Menu } from "lucide-react";
 import InstallPwaButton from "./InstallPwaButton";
 import NewRoundWizard from "./NewRoundWizard";
 import AdminTutorialModal from "./AdminTutorialModal";
@@ -813,6 +813,15 @@ export default function AdminDashboard({ onLogout }) {
             <CalendarDays size={15} /> <span className="desktop-only">Schedule Studio</span>
           </a>
 
+          {/* Direct Link to Quote Studio */}
+          <a
+            href="/quotes"
+            title="Open Quote To Devote Studio"
+            className="tracker-btn-quiz tracker-btn-quiz-hub desktop-only"
+          >
+            <Quote size={15} /> <span className="desktop-only">Quote Studio</span>
+          </a>
+
           {/* Refresh Database */}
           <button 
             onClick={() => loadData(true)} 
@@ -851,6 +860,10 @@ export default function AdminDashboard({ onLogout }) {
                     <a href="/schedules" className="tracker-dropdown-item">
                       <CalendarDays size={15} style={{ color: '#38BDF8' }} />
                       <span>Schedule Studio</span>
+                    </a>
+                    <a href="/quotes" className="tracker-dropdown-item">
+                      <Quote size={15} style={{ color: '#38BDF8' }} />
+                      <span>Quote Studio</span>
                     </a>
                     <div className="tracker-dropdown-divider" />
                   </div>
