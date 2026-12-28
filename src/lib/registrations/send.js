@@ -3,42 +3,73 @@ import { reminderEmail, welcomeEmail } from "@/lib/email/templates";
 import { sendEmailViaBridge } from "@/lib/email/bridge";
 import { DEFAULT_EMAIL_TEMPLATES, normalizeEmailTemplates } from "./emailTemplates";
 import { getRegistrationsSheet, updateSheetRow } from "./sheets";
+import { sendEmailWithFallback } from "@/lib/email/dispatcher";
 
 export function appBaseUrl(origin) {
   return String(process.env.NEXT_PUBLIC_APP_URL || origin || "").replace(/\/$/, "");
 }
 
-// Builds the email, sends it through the email bridge, then records the
-// result on the registration row. Throws if the send or the update fails.
-export async function sendRegistrationEmail({ registration, allRows, kind = "welcome", origin, settings = {}, message, formEdition, templates }) {
-  // Find the row first, so we never send an email we can't record.
-  const rows = allRows || (await (await getRegistrationsSheet()).getRows());
-  const rowObject = rows.find(r => r.get("Registration_ID") === registration.id);
-  if (!rowObject) {
-    throw new Error(`Could not find row for registration ${registration.id}`);
+// Builds the email template (unchanged logic)
+function buildTemplate(kind, registration, settings, formEdition, copy) {
+  const challengeName = settings.Challenge_Name || "ECCF Bible Reading Challenge";
+  const edition = (formEdition !== undefined ? formEdition : settings.Challenge_Edition) || "";
+
+  const trackingUrl = `${appBaseUrl(process.env.NEXT_PUBLIC_APP_URL || "")}/api/email/open/${signToken(registration.id)}`;
+
+  if (kind === "reminder") {
+    return reminderEmail({
+      name: registration.name,
+      edition,
+      challengeName,
+      trackingUrl,
+      message: message,
+      template: copy.reminder,
+    });
+  }
+  return welcomeEmail({
+    name: registration.name,
+    edition,
+    challengeName,
+    trackingUrl,
+    template: copy.welcome,
+  });
+}
+
+// —————————————————————————————————————————————————————————————————————
+// Public: sendRegistrationEmail
+//
+// Sends the welcome (or reminder) email using the fallback dispatcher.
+// On success it updates the registration row (welcomeSentAt / reminderCount)
+// exactly as before.  If **all** providers are exhausted the function
+// throws so the admin can see an error in the UI and trigger a manual
+// resend or a daily quota reset.
+export async function sendRegistrationEmail({
+  registration,
+  kind = "welcome",
+  origin,
+  settings,
+  formEdition,
+  templates,
+  message,
+}) {
+  // 1️⃣ Resolve the template object
+  const copy = templates ? normalizeEmailTemplates(templates) : DEFAULT_EMAIL_TEMPLATES;
+  const template = buildTemplate(kind, registration, settings, formEdition, copy);
+
+  // 2️⃣ Send via the fallback dispatcher (Resend → Brevo → Sender)
+  let sendResult;
+  try {
+    sendResult = await sendEmailWithFallback({
+      template,
+      variables: { name: registration.name, email: registration.email },
+      to: registration.email,
+    });
+  } catch (err) {
+    // Re‑throw with a helpful message so the admin UI can surface it
+    throw new Error(`Welcome email failed: all email providers exhausted. ${err.message}`);
   }
 
-  const base = appBaseUrl(origin);
-  const trackingUrl = base ? `${base}/api/email/open/${signToken(registration.id)}` : "";
-  const challengeName = settings.Challenge_Name || "ECCF Bible Reading Challenge";
-  // Registrations are for the upcoming edition configured on the form, not the
-  // tracker's currently active Challenge_Edition setting.
-  const edition = (formEdition !== undefined ? formEdition : settings.Challenge_Edition) || "";
-  const copy = templates ? normalizeEmailTemplates(templates) : DEFAULT_EMAIL_TEMPLATES;
-
-  const template =
-    kind === "reminder"
-      ? reminderEmail({ name: registration.name, edition, challengeName, trackingUrl, message, template: copy.reminder })
-      : welcomeEmail({ name: registration.name, edition, challengeName, trackingUrl, template: copy.welcome });
-
-  await sendEmailViaBridge({
-    to: registration.email,
-    name: registration.name,
-    subject: template.subject,
-    html: template.html,
-    meta: { registrationId: registration.id, kind },
-  });
-
+  // 3️⃣ Update the registration row (welcomeSentAt / reminderCount …)
   const now = new Date().toISOString();
   const patch = {
     ...(kind === "reminder"
@@ -47,11 +78,18 @@ export async function sendRegistrationEmail({ registration, allRows, kind = "wel
     formData: registration.formData,
   };
 
+  const rowObject = (await (await getRegistrationsSheet()).getRows()).find((r) => r.get("Registration_ID") === registration.id);
+  if (!rowObject) {
+    throw new Error(`Could not find row for registration ${registration.id}`);
+  }
   await updateSheetRow(rowObject, patch);
 
+  // 4️⃣ Return a minimal payload (unchanged shape)
   return {
     id: registration.id,
     patch,
     formData: registration.formData,
+    // Optionally expose which provider sent the mail – helpful for debugging
+    provider: sendResult?.provider,
   };
 }

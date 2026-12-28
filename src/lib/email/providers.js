@@ -1,0 +1,81 @@
+/**
+ * Email Provider Configuration
+ *
+ * Primary provider (Resend) is tried first.
+ * Fallback providers (Brevo, Sender) are tried automatically when the
+ * primary quota is exhausted or the provider returns a 429/403.
+ *
+ * To add Brevo or Sender later, add a new entry with status: "fallback"
+ * and provide the API key via the corresponding env var:
+ *   BREVO_API_KEY
+ *   SENDER_API_KEY
+ *
+ * The dispatcher (src/lib/email/dispatcher.js) iterates through the
+ * providers array in order and stops on the first successful send.
+ */
+/** Provider adapter for Resend (primary) */ export async function sendViaProvider(provider, template, variables, to) {
+  const apiKey = process.env[provider.apiKeyEnv];
+  if (!apiKey) throw new Error(`Missing ${provider.apiKeyEnv} env var`);
+  const res = await fetch(provider.endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: "onboarding@eccfbrc-reading-tracker.vercel.app",
+      to,
+      subject: template.subject,
+      html: template.body, // simplified for placeholder
+    }),
+  });
+
+  if (res.status === 429) throw new Error("daily_exhausted");
+  if (!res.ok) {
+    const txt = await res.text();
+    throw new Error(`Resend error: ${txt}`);
+  }
+  return res.json();
+}
+
+/** Provider adapters for fallbacks (Brevo, Sender) – placeholders */ export async function sendViaProviderBrevo(template, variables, to) {
+  throw new Error("Brevo not yet configured – add BREVO_API_KEY to Vercel env");
+}
+export async function sendViaProviderSender(template, variables, to) {
+  throw new Error("Sender not yet configured – add SENDER_API_KEY to Vercel env");
+}
+
+export const EMAIL_PROVIDERS = {
+  resend: {
+    name: "Resend",
+    apiKeyEnv: "RESEND_API_KEY",
+    endpoint: "https://api.resend.com/emails",
+    quota: {
+      daily: 100, // Free tier daily limit
+      hourly: 10,
+    },
+    status: "primary",
+  },
+  // —— Placeholders: add your API keys in Vercel env to enable —— //
+  brevo: {
+    name: "Brevo",
+    apiKeyEnv: "BREVO_API_KEY",
+    endpoint: "https://api.brevo.com/v3/smtp/email",
+    quota: {
+      daily: 300, // Free tier daily limit
+      hourly: 20,
+    },
+    status: "fallback",
+  },
+  sender: {
+    name: "Sender",
+    apiKeyEnv: "SENDER_API_KEY",
+    endpoint: "https://api.sender.net/v1/email",
+    quota: {
+      daily: 500, // Free tier daily limit
+      hourly: 30,
+    },
+    status: "fallback",
+  },
+  // ———————————————————————————————————————————————————————————————— //
+};
