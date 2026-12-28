@@ -21,6 +21,17 @@ function normalizePhone(raw) {
   return digits;
 }
 
+function roleKind(role) {
+  const value = String(role || "").trim().toLowerCase();
+  if (value === "team leader") return "leader";
+  if (value === "assistant leader") return "assistant";
+  return "member";
+}
+
+function isLeaderRole(role) {
+  return roleKind(role) !== "member";
+}
+
 export default function BulkAppendModal({ isOpen, onClose, data, onSuccess }) {
   const [rows, setRows] = useState([]);
   const [fullName, setFullName] = useState("");
@@ -100,6 +111,10 @@ export default function BulkAppendModal({ isOpen, onClose, data, onSuccess }) {
           const regPhone = normalizePhone(reg.phone);
           const regName = String(reg.name || "").trim();
           if (regTeam) return;
+          if (String(reg.status || "").trim().toLowerCase() === "inactive") return;
+          // Team Leaders and Assistant Leaders are kept out of the member pool
+          // (same rule as the fresh edition wizard).
+          if (isLeaderRole(reg.role)) return;
           if (!regPhone || regPhone.length < 10) return;
           if (!regName || regName.length < 2) return;
           if (trackerPhones.has(regPhone) || seenPhones.has(regPhone)) return;

@@ -1062,14 +1062,7 @@ export default function AdminDashboard({ onLogout }) {
           >
             <PlusCircle size={14} /> <span>New Edition</span>
           </button>
-          <button
-            className="btn-primary"
-            style={{ marginLeft: "1rem", background: "#10B981", color: "white", fontWeight: "700" }}
-            onClick={() => setShowBulkAppendModal(true)}
-            title="Append Members to Active Roster"
-          >
-            <UserPlus size={14} /> Append to Active Roster
-          </button>
+
 
           {isReadingCompleted && (
             <button
@@ -1140,6 +1133,7 @@ export default function AdminDashboard({ onLogout }) {
               loadData(true);
               setActiveTab('leaders');
             }}
+            onOpenBulkAppend={() => setShowBulkAppendModal(true)}
             currentEditionInfo={{
               name: data?.settings?.Challenge_Name,
               edition: data?.settings?.Challenge_Edition,
@@ -1403,17 +1397,6 @@ export default function AdminDashboard({ onLogout }) {
               >
                 <UserPlus size={16} />
                 <span>+ Add Member</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowBulkAppendModal(true)}
-                className="btn-primary"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', background: '#10B981', color: 'white', padding: '0.5rem 1rem' }}
-                title="Append multiple members to the active roster without leader assignment"
-              >
-                <UserPlus size={16} />
-                <span>Bulk Append</span>
               </button>
 
               <button
@@ -1914,17 +1897,6 @@ export default function AdminDashboard({ onLogout }) {
               >
                 <UserPlus size={16} />
                 <span>+ Add Member</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowBulkAppendModal(true)}
-                className="btn-primary"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.85rem', background: '#10B981', color: 'white', padding: '0.5rem 0.95rem' }}
-                title="Append multiple members to the active roster at once"
-              >
-                <UserPlus size={16} />
-                <span>Bulk Append</span>
               </button>
 
               <button

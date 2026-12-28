@@ -57,7 +57,7 @@ const SURNAME_KEYWORDS = ["surname", "last name", "lastname", "last_name", "fami
 const OTHER_NAME_KEYWORDS = ["other names", "other name", "othernames", "middle name", "middlename", "other"];
 const SINGLE_NAME_KEYWORDS = ["full name", "fullname", "member name", "participant name", "name"];
 
-export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
+export default function NewRoundWizard({ onComplete, currentEditionInfo, onOpenBulkAppend }) {
   const [step, setStep] = useState(1);
   const [maxUnlockedStep, setMaxUnlockedStep] = useState(1);
   const [copyFeedback, setCopyFeedback] = useState({});
@@ -935,7 +935,13 @@ export default function NewRoundWizard({ onComplete, currentEditionInfo }) {
               </div>
 
               <div 
-                onClick={() => setSettings(s => ({ ...s, mode: "append" }))}
+                onClick={() => {
+                  if (onOpenBulkAppend) {
+                    onOpenBulkAppend();
+                    return;
+                  }
+                  setSettings(s => ({ ...s, mode: "append" }));
+                }}
                 style={{
                   padding: "1rem",
                   borderRadius: "0.65rem",
