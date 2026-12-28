@@ -376,6 +376,25 @@ export default function RegistrationsAdmin() {
           <a className={styles.btn} href="/register" target="_blank" rel="noreferrer">
             <UserPlus size={15} /> Registration form
           </a>
+          <button className={styles.btn} onClick={async () => {
+            setError("");
+            setToast({ type: "info", message: "Syncing teams…" });
+            try {
+              const res = await fetch("/api/registrations/sync", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+              });
+              const json = await res.json();
+              if (!res.ok || !json.ok) throw new Error(json.error || "Sync failed");
+              setToast({ type: json.synced > 0 ? "success" : "warning", message: `${json.synced} team${json.synced === 1 ? "" : "s"} synced.` });
+            } catch (e) {
+              setToast({ type: "error", message: e.message || "Sync failed." });
+            } finally {
+              setTimeout(() => setToast(null), 5000);
+            }
+          }}>
+            <RefreshCw size={15} /> Sync Teams
+          </button>
           <button className={styles.btn} onClick={load} disabled={loading}>
             <RefreshCw size={15} className={loading ? styles.spin : ""} /> Refresh
           </button>

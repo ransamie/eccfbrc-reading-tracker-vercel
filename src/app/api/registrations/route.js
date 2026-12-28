@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { bridgeConfigured } from "@/lib/email/bridge";
 import {
   REGISTRATION_ROLES,
+  syncTeamsFromTracker,
   createRegistration,
   deleteRegistration,
   findRegistration,

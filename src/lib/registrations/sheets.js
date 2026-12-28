@@ -236,6 +236,42 @@ export async function assignRegistrations(assignments = []) {
   return updated;
 }
 
+// Syncs Team assignments from the active Tracker sheet back to the Registrations sheet.
+// This ensures the Registrations admin page always reflects the current team membership.
+export async function syncTeamsFromTracker() {
+  const db = await getDatabase();
+  const trackerSheet = db.sheetsByTitle["Tracker_Data"];
+  if (!trackerSheet) return 0;
+  await trackerSheet.loadHeaderRow();
+  const trackerRows = await trackerSheet.getRows();
+  const regSheet = db.sheetsByTitle["Registrations"];
+  if (!regSheet) return 0;
+  await regSheet.loadHeaderRow();
+  const regRows = await regSheet.getRows();
+  let synced = 0;
+  for (const trackerRow of trackerRows) {
+    const twPhone = String(trackerRow.get("WhatsApp_Number") || "").trim();
+    if (!twPhone) continue;
+    const normTwPhone = normalizePhone(twPhone);
+    for (const regRow of regRows) {
+      const regPhone = String(regRow.get("Phone") || "").trim();
+      if (normalizePhone(regPhone) === normTwPhone) {
+        const newTeam = String(
+          trackerRow.get("Team_Name") || trackerRow.get("Team") || ""
+        ).trim();
+        const currentTeam = String(regRow.get("Team") || "").trim();
+        if (currentTeam !== newTeam) {
+          regRow.set("Team", newTeam);
+          await regRow.save();
+          synced++;
+        }
+        break; // one registration per phone
+      }
+    }
+  }
+  return synced;
+}
+
 // Reads only Global_Settings \u2014 cheap enough to call from public routes.
 export async function getPublicSettings() {
   const db = await getDatabase();
