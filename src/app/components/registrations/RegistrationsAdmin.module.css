@@ -147,6 +147,12 @@
 
 .progressWrap { margin-top: 0.9rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .progressText { font-size: 0.72rem; color: var(--text-secondary); }
+.progress-0 { width: 0%; }
+.progressFill { width: 0%; transition: width 0.3s ease; }
+.progress-1 { width: 25%; }
+.progress-2 { width: 50%; }
+.progress-3 { width: 75%; }
+.progress-4 { width: 100%; }
 .progressBar { height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; }
 .progressFill { height: 100%; background: linear-gradient(90deg, #2563eb, #38bdf8); transition: width 0.2s ease; }
 

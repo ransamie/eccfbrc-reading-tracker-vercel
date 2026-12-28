@@ -581,7 +581,7 @@ export default function RegistrationsAdmin() {
             <div className={styles.progressWrap}>
               <div className={styles.progressText}>Sending {progress.current} of {progress.total}&hellip;</div>
               <div className={styles.progressBar}>
-                <div className={styles.progressFill} style={{ width: `${progress.total ? (progress.current / progress.total) * 100 : 0}%` }} />
+                <div className={`${styles.progressFill} ${progress.total ? `progress-${Math.min(Math.round(progress.current / progress.total * 4), 4)}` : `progress-0`}`} />
               </div>
             </div>
           )}
