@@ -54,37 +54,37 @@
 .quoteText {
   margin: 0;
   width: 100%;
-  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-family: "Caveat", "Segoe Print", "Bradley Hand", cursive;
   font-style: italic;
   font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: 0.004em;
+  line-height: 1.18;
+  letter-spacing: 0.008em;
   color: #ffffff;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  text-shadow: 0 0.06em 0.2em rgba(4, 54, 72, 0.2);
+  text-shadow: 0 0.05em 0.16em rgba(4, 54, 72, 0.16);
 }
 
 .quotePlaceholder {
   margin: 0;
   width: 100%;
-  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-family: "Caveat", "Segoe Print", "Bradley Hand", cursive;
   font-style: italic;
   font-weight: 500;
   font-size: 0.72em;
-  line-height: 1.3;
+  line-height: 1.18;
   color: #ffffff;
   opacity: 0.62;
   text-align: center;
-  text-shadow: 0 0.06em 0.2em rgba(4, 54, 72, 0.16);
+  text-shadow: 0 0.05em 0.16em rgba(4, 54, 72, 0.14);
 }
 
 .attribution {
-  margin-top: 0.55em;
+  margin-top: 0.5em;
   max-width: 100%;
   font-family: "Inter", sans-serif;
   font-style: normal;
-  font-size: 0.42em;
+  font-size: 0.3em;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: 0.065em;

@@ -30,11 +30,16 @@ import styles from "./QuoteStudio.module.css";
 import {
   DEFAULT_QUOTE_DESIGN,
   OUTPUT_PRESETS,
+  QUOTE_PALETTES,
   SAMPLE_QUOTE,
   formatQuoteAttribution,
   getOutputPreset,
+  getQuotePalette,
+  normalizeQuotePaletteId,
+  parseCustomColor,
   slugifyQuote,
 } from "@/lib/quotes/template";
+import { ensureQuoteTemplate } from "@/lib/quotes/recolor";
 
 const LOCAL_QUOTES_KEY = "eccf_devotion_quotes";
 const DESIGN_KEY = "eccf_quote_design";
@@ -78,10 +83,16 @@ function cleanDraft(draft) {
 
 function designForSave(design) {
   return {
-    paletteId: "template",
+    paletteId: normalizeQuotePaletteId(design.paletteId),
     fontScale: design.fontScale,
     showReference: design.showReference,
   };
+}
+
+function paletteDotStyle(paletteId) {
+  const pal = getQuotePalette(paletteId);
+  const [light, dark] = pal.swatch || ["#bfe6fb", "#118db2"];
+  return { background: `linear-gradient(135deg, ${light}, ${dark})` };
 }
 
 export default function QuoteStudio() {
@@ -108,19 +119,27 @@ export default function QuoteStudio() {
   }, []);
 
   const output = getOutputPreset(design.outputId);
+  const palette = getQuotePalette(design.paletteId);
+  const customColor = parseCustomColor(design.paletteId);
+  const paletteLabel = customColor ? `Custom ${customColor.toUpperCase()}` : palette.label;
 
   // ---------------------------------------------------------------- persistence
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(DESIGN_KEY) || "null");
       if (saved && typeof saved === "object") {
-        setDesign({ ...DEFAULT_QUOTE_DESIGN, ...saved, paletteId: "template" });
+        setDesign({
+          ...DEFAULT_QUOTE_DESIGN,
+          ...saved,
+          paletteId: normalizeQuotePaletteId(saved.paletteId),
+        });
       }
     } catch {
       /* ignore */
     }
     if (typeof document !== "undefined" && document.fonts?.load) {
-      document.fonts.load("italic 500 32px 'Playfair Display'").catch(() => {});
+      document.fonts.load("italic 500 32px 'Caveat'").catch(() => {});
+      document.fonts.load("500 24px 'Caveat'").catch(() => {});
       document.fonts.load("700 16px 'Inter'").catch(() => {});
     }
     loadLibrary();
@@ -169,7 +188,7 @@ export default function QuoteStudio() {
     setDesign(prev => ({
       ...DEFAULT_QUOTE_DESIGN,
       outputId: prev.outputId,
-      paletteId: "template",
+      paletteId: normalizeQuotePaletteId(savedDesign.paletteId),
       fontScale: Number(savedDesign.fontScale) || 1,
       showReference: savedDesign.showReference !== false,
     }));
@@ -283,8 +302,8 @@ export default function QuoteStudio() {
       try {
         await document.fonts.ready;
         await Promise.all([
-          document.fonts.load("italic 500 32px 'Playfair Display'"),
-          document.fonts.load("500 32px 'Playfair Display'"),
+          document.fonts.load("italic 500 64px 'Caveat'"),
+          document.fonts.load("500 32px 'Caveat'"),
           document.fonts.load("700 16px 'Inter'"),
         ]).catch(() => {});
         const img = captureRef.current.querySelector("img");
@@ -330,6 +349,7 @@ export default function QuoteStudio() {
     setError("");
     setBusy("Rendering graphic…");
     try {
+      await ensureQuoteTemplate(designOverride.paletteId).catch(() => null);
       const canvas = await capture(
         { ...quote, text },
         { ...designOverride },
@@ -549,7 +569,7 @@ export default function QuoteStudio() {
             <section className={`${styles.panel} ${styles.previewPanel}`}>
               <div className={styles.panelHead}>
                 <h2 className={styles.panelTitle}><Sparkles size={17} /> Live preview</h2>
-                <span className={styles.muted}>{output.width} × {output.width}px · exact template</span>
+                <span className={styles.muted}>{output.width} × {output.width}px · {paletteLabel}</span>
               </div>
               <CardPreview quote={draft} design={design} maxWidth={640} />
               <div className={styles.exportRow}>
@@ -625,7 +645,7 @@ export default function QuoteStudio() {
                         <div className={styles.quoteItemTop}>
                           <span
                             className={styles.paletteDot}
-                            style={{ background: "linear-gradient(135deg, #bfe6fb, #0d9fb5)" }}
+                            style={paletteDotStyle(item.design?.paletteId || DEFAULT_QUOTE_DESIGN.paletteId)}
                           />
                           <span className={styles.quoteItemSource}>
                             {item.source === "cloud" ? "Cloud" : "Local draft"}
@@ -677,14 +697,68 @@ export default function QuoteStudio() {
               <h2 className={styles.panelTitle}><Palette size={17} /> Graphic design</h2>
 
               <div className={styles.templateCard}>
-                <img src="/quotes/quote-template.jpg" alt="" className={styles.templateThumb} />
+                <img
+                  src={customColor ? "/quotes/quote-template.jpg" : palette.background}
+                  alt=""
+                  className={styles.templateThumb}
+                />
                 <div className={styles.templateCopy}>
-                  <strong>Exact template — locked design</strong>
+                  <strong>Exact template artwork — recolorable</strong>
                   <span>
-                    The background, brush frame, heading, logo, and club pill stay exactly as supplied.
-                    Quote text and the optional reference are placed in the empty center area.
+                    The brush frame, heading, logo, and club pill keep the supplied layout and texture.
+                    Choose a color theme or custom shade below — the logo stays in its original colors.
                   </span>
                 </div>
+              </div>
+
+              <div className={styles.control}>
+                <span>Color theme <b>{paletteLabel}</b></span>
+                <div className={styles.swatchGrid} role="group" aria-label="Color theme">
+                  {QUOTE_PALETTES.map(p => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className={`${styles.swatch} ${palette.id === p.id ? styles.swatchActive : ""}`}
+                      onClick={() => updateDesign({ paletteId: p.id })}
+                      aria-pressed={palette.id === p.id}
+                    >
+                      <span
+                        className={styles.swatchPreview}
+                        style={{
+                          backgroundImage: `url(${p.background})`,
+                          backgroundSize: "cover",
+                          backgroundPosition: "center",
+                        }}
+                      />
+                      <span className={styles.swatchLabel}>{p.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className={styles.customColorRow}>
+                  <label className={styles.customColorLabel}>
+                    <span>Custom shade</span>
+                    <input
+                      type="color"
+                      className={styles.colorInput}
+                      value={customColor || "#118db2"}
+                      onChange={e => updateDesign({ paletteId: `custom:${e.target.value.toLowerCase()}` })}
+                      aria-label="Pick a custom theme color"
+                    />
+                  </label>
+                  <span className={styles.customColorValue}>
+                    {customColor ? customColor.toUpperCase() : "Pick any color"}
+                  </span>
+                  {customColor && (
+                    <button
+                      type="button"
+                      className={styles.btnSmall}
+                      onClick={() => updateDesign({ paletteId: DEFAULT_QUOTE_DESIGN.paletteId })}
+                    >
+                      Use original
+                    </button>
+                  )}
+                </div>
+                <small>Every shade recolors the same template artwork; the white text and logo stay untouched.</small>
               </div>
 
               <label className={styles.control}>
@@ -732,10 +806,10 @@ export default function QuoteStudio() {
               </button>
 
               <div className={styles.tipBox}>
-                <strong>Each quote remembers its text settings</strong>
+                <strong>Each quote remembers its look</strong>
                 <span>
-                  Text size and attribution visibility are saved with the quote, while the exact template stays
-                  locked. Export resolution is remembered for your next download.
+                  Color theme, text size, and attribution visibility are saved with the quote, so it loads
+                  back exactly as you styled it. Export resolution is remembered for your next download.
                 </span>
               </div>
             </section>
@@ -743,7 +817,7 @@ export default function QuoteStudio() {
             <section className={`${styles.panel} ${styles.previewPanel}`}>
               <div className={styles.panelHead}>
                 <h2 className={styles.panelTitle}><Sparkles size={17} /> Live preview</h2>
-                <span className={styles.muted}>{output.width} × {output.width}px · exact template</span>
+                <span className={styles.muted}>{output.width} × {output.width}px · {paletteLabel}</span>
               </div>
               <CardPreview quote={draft} design={design} maxWidth={640} />
               <div className={styles.exportRow}>

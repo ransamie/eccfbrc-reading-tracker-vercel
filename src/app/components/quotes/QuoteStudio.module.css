@@ -231,10 +231,12 @@
   border: 1px solid var(--border);
   border-radius: 0.55rem;
   color: var(--text-primary);
-  padding: 0.7rem 0.8rem;
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 0.95rem;
-  line-height: 1.55;
+  padding: 0.65rem 0.8rem;
+  font-family: "Caveat", "Segoe Print", cursive;
+  font-style: italic;
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.35;
   resize: vertical;
   outline: none;
 }
@@ -532,6 +534,49 @@
 }
 
 .swatchLabel { white-space: nowrap; }
+
+.customColorRow {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+}
+
+.customColorLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.colorInput {
+  width: 34px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: transparent;
+  cursor: pointer;
+}
+
+.colorInput::-webkit-color-swatch-wrapper { padding: 2px; }
+.colorInput::-webkit-color-swatch { border: none; border-radius: 0.2rem; }
+
+.customColorValue {
+  font-size: 0.68rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.customColorRow .btnSmall { margin-left: auto; }
 
 .toggleRow { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 0.85rem; }
 
