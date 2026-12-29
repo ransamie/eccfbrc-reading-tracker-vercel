@@ -1705,7 +1705,9 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
       <header style={{
         backgroundColor: 'var(--surface)',
         borderBottom: '1px solid var(--border)',
-        padding: '0.85rem 1.25rem',
+        marginTop: '0.75rem',
+        padding: '1rem 1.5rem',
+        minHeight: '72px',
         position: 'sticky',
         top: 0,
         zIndex: 40
@@ -1713,23 +1715,22 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
         <div className="quiz-header-wrap" style={{ maxWidth: '1050px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '10px',
-              backgroundColor: '#000',
-              border: '1px solid rgba(255, 255, 255, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '4px',
-              flexShrink: 0
-            }}>
-              <img src="/eccfbrclogo.png" alt="ECCF Logo" style={{ maxWidth: '28px', maxHeight: '28px', objectFit: 'contain' }} />
-            </div>
+            <img
+              src="/eccfbrclogo_square.png"
+              alt="ECCF Logo"
+              style={{
+                width: '48px',
+                height: '48px',
+                borderRadius: '8px',
+                backgroundColor: '#000',
+                objectFit: 'cover',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
+                flexShrink: 0
+              }}
+            />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                <h2 style={{ fontSize: '1.15rem', fontWeight: '800', margin: 0, lineHeight: '1.2' }}>Quiz Control Center</h2>
+                <h2 style={{ fontSize: '1.35rem', fontWeight: '800', margin: 0, lineHeight: '1.2' }}>Quiz Control Center</h2>
                 <span style={{
                   fontSize: '0.73rem',
                   fontWeight: '700',
