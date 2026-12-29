@@ -851,9 +851,9 @@ export default function AdminDashboard({ onLogout }) {
                 <div className="tracker-dropdown-menu">
                   <div className="tracker-sheet-handle mobile-only" />
 
-                  <div className="mobile-only">
+                  <div>
                     <div className="tracker-dropdown-header">Reading Tools</div>
-                    <a href="/admin/quiz" className="tracker-dropdown-item">
+                    <a href="/admin/quiz" className="tracker-dropdown-item mobile-only">
                       <Trophy size={15} style={{ color: '#38BDF8' }} />
                       <span>Quiz Hub</span>
                     </a>
