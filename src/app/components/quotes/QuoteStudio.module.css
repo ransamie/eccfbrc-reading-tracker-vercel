@@ -16,7 +16,9 @@
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-top: 0.75rem;
+  width: 100%;
+  max-width: 1400px;
+  margin: 0.75rem auto 0 auto;
   padding: 1rem 1.5rem;
   min-height: 72px;
   background: rgba(15, 23, 42, 0.82);
