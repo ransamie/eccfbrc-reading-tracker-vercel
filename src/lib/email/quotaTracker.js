@@ -67,11 +67,9 @@ export async function incrementQuota(providerName) {
     });
   } else {
     const current = parseInt(sentRow.get("Setting_Value") || "0");
-    // setRow expects a row index (number), not a row object
-    await sheet.setRow(sentIndex + 1, {
-      Setting_Key: sentKey,
-      Setting_Value: String(current + 1),
-    });
+    sentRow.set("Setting_Key", sentKey);
+    sentRow.set("Setting_Value", String(current + 1));
+    await sentRow.save();
   }
 }
 
@@ -96,11 +94,9 @@ export async function decrementQuotaRollback(providerName) {
   const current = parseInt(sentRow.get("Setting_Value") || "0");
   if (current <= 0) return; // nothing to roll back
 
-  // setRow expects a 1-based row index (number), not a row object
-  await sheet.setRow(sentIndex + 1, {
-    Setting_Key: sentKey,
-    Setting_Value: String(current - 1),
-  });
+  sentRow.set("Setting_Key", sentKey);
+  sentRow.set("Setting_Value", String(current - 1));
+  await sentRow.save();
 }
 
 // Helper: look up the daily quota value from the config (useful for UI)

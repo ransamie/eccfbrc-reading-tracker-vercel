@@ -19,7 +19,8 @@ export async function POST() {
     for (const row of rows) {
       const key = row.get("Setting_Key");
       if (key && key.endsWith("_SENT_TODAY")) {
-        await sheet.setRow(row.getRowIndex(), { ...row, Setting_Value: "0" });
+        row.set("Setting_Value", "0");
+        await row.save();
         resetCount++;
       }
     }
