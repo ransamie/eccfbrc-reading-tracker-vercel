@@ -1,4 +1,5 @@
 import { getDatabase } from "@/lib/googleSheets";
+import { EMAIL_PROVIDERS } from "@/lib/email/providers";
 
 /**
  * Checks the daily quota for a given provider by reading
