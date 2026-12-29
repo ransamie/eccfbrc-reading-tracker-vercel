@@ -75,6 +75,34 @@ export async function incrementQuota(providerName) {
   }
 }
 
+/**
+ * Decrements the sent‑today counter for a provider in the
+ * Global_Settings sheet.  Call this when a provider's send fails
+ * after we already incremented the counter (rollback).
+ */
+async function decrementQuotaRollback(providerName) {
+  const db = await getDatabase();
+  const sheet = db.sheetsByTitle["Global_Settings"];
+  if (!sheet) return;
+
+  await sheet.loadHeaderRow();
+  const rows = await sheet.getRows();
+
+  const sentKey = `${providerName.toUpperCase()}_SENT_TODAY`;
+  const sentIndex = rows.findIndex((r) => r.get("Setting_Key") === sentKey);
+  if (sentIndex === -1) return; // no row to roll back
+
+  const sentRow = rows[sentIndex];
+  const current = parseInt(sentRow.get("Setting_Value") || "0");
+  if (current <= 0) return; // nothing to roll back
+
+  // setRow expects a 1-based row index (number), not a row object
+  await sheet.setRow(sentIndex + 1, {
+    Setting_Key: sentKey,
+    Setting_Value: String(current - 1),
+  });
+}
+
 // Helper: look up the daily quota value from the config (useful for UI)
 export function getProviderQuota(providerName) {
   return EMAIL_PROVIDERS[providerName]?.quota?.daily;
