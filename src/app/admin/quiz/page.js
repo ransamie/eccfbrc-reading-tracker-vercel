@@ -1777,7 +1777,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                 backgroundColor: 'rgba(16, 185, 129, 0.15)',
                 color: '#34D399',
                 border: '1px solid rgba(16, 185, 129, 0.35)',
-                borderRadius: '0.5rem',
+                borderRadius: '999px',
                 fontSize: '0.85rem',
                 fontWeight: '700',
                 textDecoration: 'none',
@@ -1799,7 +1799,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                 padding: '0.45rem 0.95rem',
                 backgroundColor: 'rgba(59, 130, 246, 0.12)',
                 border: '1px solid rgba(59, 130, 246, 0.35)',
-                borderRadius: '0.5rem',
+                borderRadius: '999px',
                 color: '#60A5FA',
                 fontSize: '0.85rem',
                 fontWeight: '700',
@@ -1819,14 +1819,16 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
       {/* Main Container */}
       <main style={{ maxWidth: '1000px', margin: '1.5rem auto 0 auto', padding: '0 1rem' }}>
         
-        {/* Tab Buttons (Responsive, Clean Segmented Bar) */}
+        {/* Tab Buttons (Responsive, Clean Pill Bar) */}
         <div className="quiz-tab-bar" style={{
           display: 'flex',
-          flexWrap: 'wrap',
-          backgroundColor: 'rgba(255, 255, 255, 0.03)',
+          flexWrap: 'nowrap',
+          overflowX: 'auto',
+          scrollbarWidth: 'none',
+          backgroundColor: 'rgba(255, 255, 255, 0.04)',
           border: '1px solid rgba(255, 255, 255, 0.08)',
-          padding: '0.3rem',
-          borderRadius: '0.75rem',
+          padding: '0.35rem',
+          borderRadius: '999px',
           marginBottom: '1.5rem',
           gap: '0.35rem'
         }}>
@@ -1847,18 +1849,18 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                   alignItems: 'center',
                   justifyContent: 'center',
                   gap: '0.45rem',
-                  padding: '0.6rem 1rem',
+                  padding: '0.6rem 1.1rem',
                   backgroundColor: isActive ? 'var(--accent)' : 'transparent',
                   border: 'none',
-                  borderRadius: '0.55rem',
+                  borderRadius: '999px',
                   color: isActive ? '#fff' : 'var(--text-secondary)',
                   fontSize: '0.86rem',
                   fontWeight: isActive ? '700' : '500',
                   cursor: 'pointer',
                   transition: 'all 0.15s ease',
                   boxShadow: isActive ? '0 2px 10px rgba(37, 99, 235, 0.35)' : 'none',
-                  flex: '1 1 auto',
-                  minWidth: '130px',
+                  flex: '1 0 auto',
+                  whiteSpace: 'nowrap',
                   textAlign: 'center'
                 }}
               >
@@ -1878,12 +1880,12 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               
               {/* Row 1: Status & Participant Link (2-Column Grid) */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '1.25rem' }}>
                 
                 {/* Card 1: Live Status & Instant Toggle */}
                 <div style={{
                   backgroundColor: 'var(--surface)',
-                  borderRadius: '0.85rem',
+                  borderRadius: '1.15rem',
                   border: `1px solid ${serverIsLive ? 'rgba(16, 185, 129, 0.3)' : 'rgba(255, 255, 255, 0.08)'}`,
                   padding: '1.25rem',
                   display: 'flex',
