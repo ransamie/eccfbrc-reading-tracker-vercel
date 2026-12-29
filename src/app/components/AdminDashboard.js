@@ -2372,8 +2372,8 @@ export default function AdminDashboard({ onLogout }) {
               <button 
                 onClick={fetchLogs} 
                 disabled={logsLoading} 
-                className="tracker-btn-icon" 
-                style={{ cursor: logsLoading ? 'not-allowed' : 'pointer', opacity: logsLoading ? 0.6 : 1, padding: '0 0.85rem', width: 'auto', gap: '0.45rem' }}
+                className="tracker-btn-quiz" 
+                style={{ cursor: logsLoading ? 'not-allowed' : 'pointer', opacity: logsLoading ? 0.6 : 1, padding: '0.45rem 0.9rem', gap: '0.45rem', flexShrink: 0 }}
                 title="Refresh Activity Logs"
               >
                 <RefreshCw size={15} style={{ animation: logsLoading ? 'spin 1s linear infinite' : 'none' }} />
