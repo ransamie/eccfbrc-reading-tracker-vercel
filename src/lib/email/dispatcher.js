@@ -72,14 +72,16 @@ async function decrementQuotaRollback(providerName) {
   await sheet.loadHeaderRow();
   const rows = await sheet.getRows();
   const sentKey = `${providerName.toUpperCase()}_SENT_TODAY`;
-  const sentRow = rows.find((r) => r.get("Setting_Key") === sentKey);
-  if (!sentRow) return;
+  const sentIndex = rows.findIndex((r) => r.get("Setting_Key") === sentKey);
+  if (sentIndex === -1) return; // no row to roll back
 
+  const sentRow = rows[sentIndex];
   const current = parseInt(sentRow.get("Setting_Value") || "0");
   if (current <= 0) return; // nothing to roll back
 
-  await sheet.setRow(sentRow.getRowIndex(), {
-    ...sentRow,
+  // setRow expects a 1-based row index (number), not a row object
+  await sheet.setRow(sentIndex + 1, {
+    Setting_Key: sentKey,
     Setting_Value: String(current - 1),
   });
 }
