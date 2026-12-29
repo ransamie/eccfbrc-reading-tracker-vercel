@@ -350,7 +350,18 @@ export default function QuizTakePage() {
               margin: '0 auto 1rem auto',
               border: '1px solid rgba(255, 255, 255, 0.25)'
             }}>
-              <ShieldCheck size={36} color="#ffffff" />
+              <img
+                src="/eccfbrclogo_square.png"
+                alt="ECCF Logo"
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '10px',
+                  backgroundColor: '#000',
+                  objectFit: 'cover',
+                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
+                }}
+              />
             </div>
             <h1 style={{ fontSize: '1.65rem', fontWeight: '800', margin: 0, letterSpacing: '-0.5px' }}>
               Christian Integrity Check
@@ -513,7 +524,21 @@ export default function QuizTakePage() {
         <div className="quiz-take-hud" style={{ maxWidth: '860px', margin: '0 auto', padding: '0.95rem 1.25rem' }}>
           
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', gap: '0.75rem' }}>
-            <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+              <img
+                src="/eccfbrclogo_square.png"
+                alt="ECCF Logo"
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '8px',
+                  backgroundColor: '#000',
+                  objectFit: 'cover',
+                  boxShadow: '0 4px 10px rgba(0, 0, 0, 0.3)',
+                  flexShrink: 0,
+                }}
+              />
+              <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
                 <span style={{
                   fontSize: '0.74rem',
@@ -545,6 +570,7 @@ export default function QuizTakePage() {
               </div>
               <div className="quiz-take-title" style={{ fontSize: '1.15rem', fontWeight: '800', color: '#fff' }}>
                 {participant.fullName}
+              </div>
               </div>
             </div>
 
