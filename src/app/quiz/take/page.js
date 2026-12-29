@@ -510,20 +510,20 @@ export default function QuizTakePage() {
         boxShadow: '0 10px 30px rgba(0, 0, 0, 0.5)',
         transition: 'background-color 0.3s ease, border-color 0.3s ease'
       }}>
-        <div className="quiz-take-hud" style={{ maxWidth: '800px', margin: '0 auto', padding: '0.85rem 1rem' }}>
+        <div className="quiz-take-hud" style={{ maxWidth: '860px', margin: '0 auto', padding: '0.95rem 1.25rem' }}>
           
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', gap: '0.75rem' }}>
             <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.2rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
                 <span style={{
-                  fontSize: '0.75rem',
+                  fontSize: '0.74rem',
                   fontWeight: '700',
                   textTransform: 'uppercase',
-                  letterSpacing: '1px',
+                  letterSpacing: '0.8px',
                   background: isWarning ? 'rgba(255, 255, 255, 0.2)' : 'var(--accent-light)',
                   color: isWarning ? '#fff' : 'var(--accent-hover)',
-                  padding: '0.15rem 0.55rem',
-                  borderRadius: '0.35rem',
+                  padding: '0.2rem 0.65rem',
+                  borderRadius: '999px',
                   whiteSpace: 'nowrap'
                 }}>
                   {participant.edition ? `${participant.edition} • ` : ''}{participant.round || "Quiz Round"}
@@ -531,19 +531,19 @@ export default function QuizTakePage() {
 
                 {participant.team && (
                   <span style={{
-                    fontSize: '0.75rem',
+                    fontSize: '0.74rem',
                     fontWeight: '700',
                     background: isWarning ? 'rgba(0, 0, 0, 0.3)' : 'rgba(16, 185, 129, 0.15)',
                     color: isWarning ? '#FCA5A5' : 'var(--success)',
-                    padding: '0.15rem 0.55rem',
-                    borderRadius: '0.35rem',
+                    padding: '0.2rem 0.65rem',
+                    borderRadius: '999px',
                     whiteSpace: 'nowrap'
                   }}>
                     {formatTeamName(participant.team)}
                   </span>
                 )}
               </div>
-              <div className="quiz-take-title" style={{ fontSize: '1.1rem', fontWeight: '800', color: '#fff' }}>
+              <div className="quiz-take-title" style={{ fontSize: '1.15rem', fontWeight: '800', color: '#fff' }}>
                 {participant.fullName}
               </div>
             </div>
@@ -553,8 +553,8 @@ export default function QuizTakePage() {
               display: 'flex',
               alignItems: 'center',
               gap: '0.5rem',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.65rem',
+              padding: '0.5rem 1.1rem',
+              borderRadius: '999px',
               backgroundColor: isWarning ? 'rgba(239, 68, 68, 0.25)' : 'var(--surface-secondary)',
               border: `1.5px solid ${isWarning ? '#EF4444' : 'var(--border)'}`,
               color: isWarning ? '#F87171' : 'var(--text-primary)',
