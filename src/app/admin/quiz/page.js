@@ -2055,102 +2055,8 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                 <form onSubmit={handleSaveSettings} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                   
                   {/* 2-Column Parameter Grid */}
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.25rem' }}>
                     
-                    {/* Active Reading Schedule */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                        Active Reading Schedule / Edition
-                      </label>
-                      <select
-                        value={settings.Active_Edition || "New Testament (3 chapters daily)"}
-                        onChange={(e) => setSettings(prev => ({ ...prev, Active_Edition: e.target.value }))}
-                        style={{
-                          width: '100%',
-                          padding: '0.75rem 0.9rem',
-                          backgroundColor: 'var(--surface-secondary)',
-                          border: '1px solid var(--border)',
-                          borderRadius: '0.55rem',
-                          color: 'var(--text-primary)',
-                          fontSize: '0.9rem',
-                          outline: 'none',
-                          boxSizing: 'border-box',
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {availableEditions.map(ed => (
-                          <option key={ed} value={ed}>{ed}</option>
-                        ))}
-                      </select>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.35rem', display: 'block' }}>
-                        The reading track assigned to candidate quiz sessions.
-                      </span>
-                    </div>
-
-                    {/* Active Round Tag */}
-                    <div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem' }}>
-                        <label style={{ fontSize: '0.84rem', fontWeight: '700', color: 'var(--text-primary)' }}>
-                          Active Round Tag
-                        </label>
-                        {uniqueRoundsInEdition.length > 0 && (
-                          <span style={{ fontSize: '0.74rem', color: 'var(--accent-hover)', fontWeight: 600 }}>
-                            {uniqueRoundsInEdition.length} saved round{uniqueRoundsInEdition.length > 1 ? 's' : ''}
-                          </span>
-                        )}
-                      </div>
-
-                      <div style={{ display: 'flex', gap: '0.4rem' }}>
-                        <input
-                          type="text"
-                          value={settings.Active_Round}
-                          onChange={(e) => setSettings(prev => ({ ...prev, Active_Round: e.target.value }))}
-                          placeholder="e.g. Round 7"
-                          required
-                          style={{
-                            flex: 1,
-                            padding: '0.75rem 0.9rem',
-                            backgroundColor: 'var(--surface-secondary)',
-                            border: '1px solid var(--border)',
-                            borderRadius: '0.55rem',
-                            color: 'var(--text-primary)',
-                            fontSize: '0.9rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-
-                        {uniqueRoundsInEdition.length > 0 && (
-                          <select
-                            onChange={(e) => {
-                              if (e.target.value) setSettings(prev => ({ ...prev, Active_Round: e.target.value }));
-                            }}
-                            value={settings.Active_Round}
-                            style={{
-                              padding: '0.75rem 0.75rem',
-                              backgroundColor: 'var(--surface-secondary)',
-                              border: '1px solid var(--border)',
-                              borderRadius: '0.55rem',
-                              color: 'var(--text-secondary)',
-                              fontSize: '0.82rem',
-                              outline: 'none',
-                              cursor: 'pointer',
-                              maxWidth: '130px'
-                            }}
-                            title="Quick select existing round"
-                          >
-                            <option value="" disabled>Saved...</option>
-                            {uniqueRoundsInEdition.map(r => (
-                              <option key={r} value={r}>{r}</option>
-                            ))}
-                          </select>
-                        )}
-                      </div>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.35rem', display: 'block' }}>
-                        Candidates will receive questions configured for this round.
-                      </span>
-                    </div>
-
                     {/* Time Limit */}
                     <div>
                       <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
@@ -2183,64 +2089,25 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                       </span>
                     </div>
 
-                    {/* Planned Total Rounds */}
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.84rem', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '0.4rem' }}>
-                        Total Planned Rounds in Track
-                      </label>
-                      <div style={{ position: 'relative' }}>
-                        <input
-                          type="number"
-                          min="1"
-                          max="100"
-                          value={settings.Total_Rounds || getEditionPlannedRounds(settings.Active_Edition || selectedEdition)}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setSettings(prev => ({ 
-                              ...prev, 
-                              Total_Rounds: val,
-                              [`Total_Rounds_${settings.Active_Edition || selectedEdition}`]: val
-                            }));
-                          }}
-                          required
-                          style={{
-                            width: '100%',
-                            padding: '0.75rem 0.9rem 0.75rem 2.2rem',
-                            backgroundColor: 'var(--surface-secondary)',
-                            border: '1px solid var(--border)',
-                            borderRadius: '0.55rem',
-                            color: 'var(--text-primary)',
-                            fontSize: '0.9rem',
-                            outline: 'none',
-                            boxSizing: 'border-box'
-                          }}
-                        />
-                        <Layers size={15} style={{ position: 'absolute', left: '0.8rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-secondary)' }} />
-                      </div>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '0.35rem', display: 'block' }}>
-                        Expected rounds for this reading challenge (e.g. 9 for New Testament).
-                      </span>
-                    </div>
-
-                    {/* Target Summary Line */}
+                    {/* Target Summary Line (synced from Main Dashboard) */}
                     <div style={{
                       backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                      borderRadius: '0.55rem',
+                      borderRadius: '0.75rem',
                       border: '1px solid rgba(255, 255, 255, 0.06)',
-                      padding: '0.75rem 1rem',
+                      padding: '0.85rem 1rem',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'center',
                       gap: '0.25rem'
                     }}>
                       <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                        Target Summary
+                        Synced from Main Dashboard
                       </span>
-                      <span style={{ fontSize: '0.88rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      <span style={{ fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-primary)' }}>
                         {settings.Active_Round || 'Round 1'} • {isQuizLive ? '🟢 LIVE ACCESS' : '🟡 MAINTENANCE'}
                       </span>
-                      <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-                        {settings.Active_Edition || 'New Testament (3 chapters daily)'}
+                      <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                        {settings.Active_Edition || selectedEdition} ({plannedRoundsCount} rounds)
                       </span>
                     </div>
 
