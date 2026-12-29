@@ -80,7 +80,7 @@ export async function incrementQuota(providerName) {
  * Global_Settings sheet.  Call this when a provider's send fails
  * after we already incremented the counter (rollback).
  */
-async function decrementQuotaRollback(providerName) {
+export async function decrementQuotaRollback(providerName) {
   const db = await getDatabase();
   const sheet = db.sheetsByTitle["Global_Settings"];
   if (!sheet) return;

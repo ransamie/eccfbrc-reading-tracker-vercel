@@ -16,6 +16,9 @@
 /** Provider adapter for Resend (primary) */ export async function sendViaProvider(provider, template, variables, to) {
   const apiKey = process.env[provider.apiKeyEnv];
   if (!apiKey) throw new Error(`Missing ${provider.apiKeyEnv} env var`);
+
+  const fromEmail = process.env.RESEND_FROM_EMAIL || "ECCF Bible Reading Club <hello@contact.brc.eccffamily.org>";
+
   const res = await fetch(provider.endpoint, {
     method: "POST",
     headers: {
@@ -23,10 +26,11 @@
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "onboarding@eccfbrc-reading-tracker.vercel.app",
-      to,
+      from: fromEmail,
+      to: [to],
       subject: template.subject,
-      html: template.body, // simplified for placeholder
+      html: template.body,
+      tags: Object.entries(variables || {}).map(([key, value]) => ({ name: key, value: String(value) })),
     }),
   });
 

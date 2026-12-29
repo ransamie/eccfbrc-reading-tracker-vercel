@@ -1,6 +1,5 @@
 import { signToken } from "@/lib/email/tracking";
 import { reminderEmail, welcomeEmail } from "@/lib/email/templates";
-import { sendEmailViaBridge } from "@/lib/email/bridge";
 import { DEFAULT_EMAIL_TEMPLATES, normalizeEmailTemplates } from "./emailTemplates";
 import { getRegistrationsSheet, updateSheetRow } from "./sheets";
 import { sendEmailWithFallback } from "@/lib/email/dispatcher";
@@ -10,7 +9,7 @@ export function appBaseUrl(origin) {
 }
 
 // Builds the email template (unchanged logic)
-function buildTemplate(kind, registration, settings, formEdition, copy) {
+function buildTemplate(kind, registration, settings, formEdition, copy, message) {
   const challengeName = settings.Challenge_Name || "ECCF Bible Reading Challenge";
   const edition = (formEdition !== undefined ? formEdition : settings.Challenge_Edition) || "";
 
@@ -54,7 +53,7 @@ export async function sendRegistrationEmail({
 }) {
   // 1️⃣ Resolve the template object
   const copy = templates ? normalizeEmailTemplates(templates) : DEFAULT_EMAIL_TEMPLATES;
-  const template = buildTemplate(kind, registration, settings, formEdition, copy);
+  const template = buildTemplate(kind, registration, settings, formEdition, copy, message);
 
   // 2️⃣ Send via the fallback dispatcher (Resend → Brevo → Sender)
   let sendResult;

@@ -60,7 +60,6 @@ export async function POST(request) {
         // This also records the successful send on the sheet.
         await sendRegistrationEmail({
           registration,
-          allRows,
           kind: action,
           origin,
           settings,
