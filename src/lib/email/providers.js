@@ -13,28 +13,71 @@
  * The dispatcher (src/lib/email/dispatcher.js) iterates through the
  * providers array in order and stops on the first successful send.
  */
-/** Provider adapter for Resend (primary) */ export async function sendViaProvider(provider, template, variables, to) {
+function parseFromEmail(raw) {
+  const match = String(raw || "").match(/^(.*?)\s*<([^>]+)>$/);
+  if (match) {
+    return { name: match[1].trim(), email: match[2].trim() };
+  }
+  return { name: "ECCF Bible Reading Club", email: String(raw || "").trim() };
+}
+
+/** Provider adapter for Resend (primary), Brevo, and Sender */
+export async function sendViaProvider(provider, template, variables, to) {
   const apiKey = process.env[provider.apiKeyEnv];
   if (!apiKey) throw new Error(`Missing ${provider.apiKeyEnv} env var`);
 
   const fromEmail = process.env.RESEND_FROM_EMAIL || "ECCF Bible Reading Club <hello@contact.brc.eccffamily.org>";
+  const fromParts = parseFromEmail(fromEmail);
+  const html = template.html ?? template.body;
 
-  const res = await fetch(provider.endpoint, {
-    method: "POST",
-    headers: {
+  let headers;
+  let body;
+
+  if (provider.name === "Brevo") {
+    headers = {
+      "api-key": apiKey,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    };
+    body = {
+      sender: { name: fromParts.name, email: fromParts.email },
+      to: [{ email: to, name: variables?.name || to }],
+      subject: template.subject,
+      htmlContent: html,
+    };
+  } else if (provider.name === "Sender") {
+    headers = {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
+      Accept: "application/json",
+    };
+    body = {
+      from: { email: fromParts.email, name: fromParts.name },
+      to: { email: to, name: variables?.name || to },
+      subject: template.subject,
+      html,
+    };
+  } else {
+    headers = {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    };
+    body = {
       from: fromEmail,
       to: [to],
       subject: template.subject,
-      html: template.html ?? template.body,
+      html,
       tags: Object.entries(variables || {}).map(([key, value]) => ({
         name: String(key).replace(/[^a-zA-Z0-9_-]/g, "_"),
         value: String(value).replace(/[^a-zA-Z0-9_-]/g, "_"),
       })),
-    }),
+    };
+  }
+
+  const res = await fetch(provider.endpoint, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
   });
 
   if (res.status === 429) throw new Error("daily_exhausted");
