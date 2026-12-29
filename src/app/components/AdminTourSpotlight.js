@@ -125,9 +125,13 @@ export default function AdminTourSpotlight({
     timersRef.current = [];
   };
 
-  // Synchronize dashboard tab ONLY when the tour step changes
+  // Reset to step 0 when opened, and synchronize dashboard tab when step changes
   useEffect(() => {
-    if (!isOpen || !currentStep) return;
+    if (!isOpen) {
+      setCurrentStepIndex(0);
+      return;
+    }
+    if (!currentStep) return;
     if (currentStep.tab && activeTab !== currentStep.tab) {
       setActiveTab(currentStep.tab);
       if (onEnsureTabReadyRef.current) {
@@ -140,13 +144,14 @@ export default function AdminTourSpotlight({
     }
   }, [isOpen, currentStepIndex]);
 
-  // Update target rect & calculate tooltip position
-  const updatePosition = useCallback(() => {
+  // Measure target rect & calculate tooltip position (never triggers scrollIntoView)
+  const measurePosition = useCallback(() => {
     if (!isOpen || !currentStep) return;
 
-    let element = document.querySelector(currentStep.selector);
+    const el = document.querySelector(currentStep.selector);
+    const rect = el ? el.getBoundingClientRect() : null;
 
-    if (!element) {
+    if (!el || !rect || (rect.width === 0 && rect.height === 0)) {
       setTargetRect(null);
       const tooltipWidth = Math.min(380, window.innerWidth - 32);
       const actualHeight = tooltipRef.current?.offsetHeight || 280;
@@ -158,86 +163,80 @@ export default function AdminTourSpotlight({
       return;
     }
 
-    const blockAlignment = currentStep.preferredPlacement === 'top' ? 'end' : 'start';
-    element.scrollIntoView({ behavior: 'smooth', block: blockAlignment, inline: 'nearest' });
+    setTargetRect({
+      top: rect.top,
+      left: rect.left,
+      width: rect.width,
+      height: rect.height,
+      bottom: rect.bottom,
+      right: rect.right
+    });
 
-    const measureAndPosition = () => {
-      const el = document.querySelector(currentStep.selector) || element;
-      if (!el) return;
+    const cardEl = tooltipRef.current;
+    const actualHeight = cardEl && cardEl.offsetHeight > 0 ? cardEl.offsetHeight : 310;
+    const tooltipWidth = Math.min(380, window.innerWidth - 32);
+    const gap = 20;
+    const padding = 14;
 
-      const rect = el.getBoundingClientRect();
-      setTargetRect({
-        top: rect.top,
-        left: rect.left,
-        width: rect.width,
-        height: rect.height,
-        bottom: rect.bottom,
-        right: rect.right
-      });
+    let placement = currentStep.preferredPlacement || 'bottom';
 
-      const cardEl = tooltipRef.current;
-      const actualHeight = cardEl && cardEl.offsetHeight > 0 ? cardEl.offsetHeight : 310;
-      const tooltipWidth = Math.min(380, window.innerWidth - 32);
-      const gap = 20;
-      const padding = 14;
+    const roomBelow = window.innerHeight - rect.bottom;
+    const roomAbove = rect.top;
 
-      let placement = currentStep.preferredPlacement || 'bottom';
-
-      const roomBelow = window.innerHeight - rect.bottom;
-      const roomAbove = rect.top;
-
-      if (placement === 'top') {
-        if (roomAbove < actualHeight + gap && roomBelow > roomAbove) {
-          placement = 'bottom';
-        }
-      } else if (placement === 'bottom') {
-        if (roomBelow < actualHeight + gap && roomAbove > roomBelow) {
-          placement = 'top';
-        }
+    if (placement === 'top') {
+      if (roomAbove < actualHeight + gap && roomBelow > roomAbove) {
+        placement = 'bottom';
       }
-
-      let top = 0;
-      if (placement === 'bottom') {
-        top = rect.bottom + gap;
-      } else {
-        top = rect.top - actualHeight - gap;
+    } else if (placement === 'bottom') {
+      if (roomBelow < actualHeight + gap && roomAbove > roomBelow) {
+        placement = 'top';
       }
+    }
 
-      // Clamp top within visible viewport
-      top = Math.max(padding, Math.min(window.innerHeight - actualHeight - padding, top));
+    let top = placement === 'bottom' ? rect.bottom + gap : rect.top - actualHeight - gap;
+    top = Math.max(padding, Math.min(window.innerHeight - actualHeight - padding, top));
 
-      // Align horizontally with target center, clamped to screen margins
-      const targetCenterX = rect.left + rect.width / 2;
-      let left = targetCenterX - tooltipWidth / 2;
-      left = Math.max(padding, Math.min(window.innerWidth - tooltipWidth - padding, left));
+    const targetCenterX = rect.left + rect.width / 2;
+    let left = targetCenterX - tooltipWidth / 2;
+    left = Math.max(padding, Math.min(window.innerWidth - tooltipWidth - padding, left));
 
-      setTooltipPos(prev => {
-        if (prev.top === top && prev.left === left && prev.arrowPlacement === placement) {
-          return prev;
-        }
-        return { top, left, arrowPlacement: placement };
-      });
-    };
-
-    measureAndPosition();
-    clearTimers();
-    const t1 = setTimeout(measureAndPosition, 80);
-    const t2 = setTimeout(measureAndPosition, 250);
-    timersRef.current.push(t1, t2);
+    setTooltipPos(prev => {
+      if (prev.top === top && prev.left === left && prev.arrowPlacement === placement) {
+        return prev;
+      }
+      return { top, left, arrowPlacement: placement };
+    });
   }, [isOpen, currentStep]);
 
+  // Scroll target into view only when step changes or tour opens
   useEffect(() => {
-    if (isOpen) {
-      updatePosition();
-      window.addEventListener('resize', updatePosition);
-      window.addEventListener('scroll', updatePosition, true);
-    }
+    if (!isOpen || !currentStep) return;
+
+    const scrollAndMeasure = () => {
+      const el = document.querySelector(currentStep.selector);
+      if (el) {
+        const blockAlignment = currentStep.preferredPlacement === 'top' ? 'end' : 'start';
+        el.scrollIntoView({ behavior: 'smooth', block: blockAlignment, inline: 'nearest' });
+      }
+      measurePosition();
+    };
+
+    scrollAndMeasure();
+    clearTimers();
+    timersRef.current.push(
+      setTimeout(measurePosition, 100),
+      setTimeout(measurePosition, 280),
+      setTimeout(measurePosition, 500)
+    );
+
+    window.addEventListener('resize', measurePosition);
+    window.addEventListener('scroll', measurePosition, true);
     return () => {
-      window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('resize', measurePosition);
+      window.removeEventListener('scroll', measurePosition, true);
       clearTimers();
     };
-  }, [isOpen, currentStepIndex, updatePosition]);
+  }, [isOpen, currentStepIndex, currentStep, measurePosition]);
 
   // Handle keyboard navigation
   useEffect(() => {
