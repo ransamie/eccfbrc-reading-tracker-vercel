@@ -2320,19 +2320,19 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
               {/* TOP ROUND SWITCHER BAR */}
               <div style={{
                 backgroundColor: 'var(--surface)',
-                borderRadius: '1rem',
+                borderRadius: '1.15rem',
                 border: '1px solid var(--border)',
-                padding: '1.25rem 1.5rem',
+                padding: '1.15rem 1.25rem',
                 boxShadow: '0 8px 25px rgba(0, 0, 0, 0.18)'
               }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.5rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <Layers size={18} style={{ color: 'var(--accent)' }} />
                     <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
-                      {selectedEdition}:
+                      Step 1: Pick a Round
                     </span>
                     <span style={{
-                      fontSize: '0.78rem',
+                      fontSize: '0.75rem',
                       padding: '0.15rem 0.6rem',
                       borderRadius: '999px',
                       backgroundColor: 'rgba(37, 99, 235, 0.15)',
@@ -2340,7 +2340,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                       color: '#60A5FA',
                       fontWeight: 700
                     }}>
-                      {plannedRoundsCount} Total Rounds ({configuredRoundsCount} of {plannedRoundsCount} Configured)
+                      {configuredRoundsCount}/{plannedRoundsCount} Configured
                     </span>
                   </div>
 
@@ -2363,7 +2363,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                         padding: '0.4rem 0.85rem',
                         backgroundColor: isCurrentlyActiveLive ? 'rgba(16, 185, 129, 0.18)' : 'rgba(37, 99, 235, 0.15)',
                         border: `1px solid ${isCurrentlyActiveLive ? 'rgba(16, 185, 129, 0.4)' : 'rgba(37, 99, 235, 0.4)'}`,
-                        borderRadius: '0.5rem',
+                        borderRadius: '999px',
                         color: isCurrentlyActiveLive ? '#34D399' : '#60A5FA',
                         fontSize: '0.82rem',
                         fontWeight: 700,
@@ -2376,15 +2376,21 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                   )}
                 </div>
 
+                <p style={{ margin: '0 0 0.75rem 0', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                  Choose a round below to add or edit its questions, then set it live when ready.
+                </p>
+
                 {/* ROUND PILLS */}
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.45rem',
-                  flexWrap: 'wrap',
-                  padding: '0.45rem',
+                  flexWrap: 'nowrap',
+                  overflowX: 'auto',
+                  scrollbarWidth: 'none',
+                  padding: '0.35rem',
                   backgroundColor: 'var(--surface-secondary)',
-                  borderRadius: '0.75rem',
+                  borderRadius: '999px',
                   border: '1px solid var(--border-light)'
                 }}>
                   {/* All Rounds Pill */}
@@ -2392,8 +2398,10 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                     type="button"
                     onClick={() => setSelectedBankRound("All")}
                     style={{
-                      padding: '0.4rem 0.85rem',
-                      borderRadius: '0.5rem',
+                      padding: '0.42rem 0.9rem',
+                      borderRadius: '999px',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
                       backgroundColor: selectedBankRound === "All" ? 'var(--accent)' : 'transparent',
                       border: 'none',
                       color: selectedBankRound === "All" ? '#fff' : 'var(--text-secondary)',
