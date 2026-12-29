@@ -1767,7 +1767,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
 
           <div className="quiz-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
             <a 
-              href={`/quiz/preview?round=${encodeURIComponent(settings.Active_Round || 'Round 1')}`}
+              href={`/quiz/preview?round=${encodeURIComponent(settings.Active_Round || 'Round 1')}&edition=${encodeURIComponent(selectedEdition)}`}
               target="_blank"
               rel="noopener noreferrer"
               style={{

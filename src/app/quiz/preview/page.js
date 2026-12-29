@@ -70,30 +70,7 @@ function QuizPreviewContent() {
       if (data.questions && data.questions.length > 0) {
         setQuestions(data.questions);
       } else {
-        // Fallback demo questions if round is empty
-        setQuestions([
-          {
-            id: "demo_1",
-            round: targetRound,
-            question: "Sample Question 1: Who led the children of Israel across the Red Sea?",
-            options: ["Aaron", "Moses", "Joshua", "Caleb"],
-            correctAnswer: "Moses"
-          },
-          {
-            id: "demo_2",
-            round: targetRound,
-            question: "Sample Question 2: How many days and nights did rain fall during Noah's flood?",
-            options: ["30 days", "50 days", "40 days", "70 days"],
-            correctAnswer: "40 days"
-          },
-          {
-            id: "demo_3",
-            round: targetRound,
-            question: "Sample Question 3: Which apostle was known as the 'beloved disciple'?",
-            options: ["John", "Peter", "James", "Andrew"],
-            correctAnswer: "John"
-          }
-        ]);
+        setQuestions([]);
       }
 
       if (data.timeLimitMinutes) {
