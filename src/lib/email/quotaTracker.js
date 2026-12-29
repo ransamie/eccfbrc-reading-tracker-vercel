@@ -1,6 +1,30 @@
 import { getDatabase } from "@/lib/googleSheets";
 import { EMAIL_PROVIDERS } from "@/lib/email/providers";
 
+const CACHE_TTL_MS = 60_000;
+let settingsCache = {
+  fetchedAt: 0,
+  sheet: null,
+  rows: null,
+};
+
+async function getGlobalSettingsRows() {
+  const now = Date.now();
+  if (settingsCache.rows && now - settingsCache.fetchedAt < CACHE_TTL_MS) {
+    return settingsCache;
+  }
+  const db = await getDatabase();
+  const sheet = db.sheetsByTitle["Global_Settings"];
+  if (!sheet) {
+    settingsCache = { fetchedAt: now, sheet: null, rows: null };
+    return settingsCache;
+  }
+  await sheet.loadHeaderRow();
+  const rows = await sheet.getRows();
+  settingsCache = { fetchedAt: now, sheet, rows };
+  return settingsCache;
+}
+
 /**
  * Checks the daily quota for a given provider by reading
  * the corresponding rows in the Global_Settings sheet.
@@ -10,16 +34,12 @@ import { EMAIL_PROVIDERS } from "@/lib/email/providers";
  * so that the existing flow is not broken.
  */
 export async function checkQuota(providerName) {
-  const db = await getDatabase();
-  const sheet = db.sheetsByTitle["Global_Settings"];
-  if (!sheet) {
+  const { sheet, rows } = await getGlobalSettingsRows();
+  if (!sheet || !rows) {
     // No sheet → allow send (existing behaviour preserved)
     const quota = EMAIL_PROVIDERS[providerName]?.quota?.daily;
     return quota !== undefined ? { allowed: true, remaining: quota } : { allowed: true, remaining: undefined };
   }
-
-  await sheet.loadHeaderRow();
-  const rows = await sheet.getRows();
 
   // Find the quota row (e.g. RESEND_QUOTA_DAILY)
   const quotaRow = rows.find((r) => r.get("Setting_Key") === `${providerName.toUpperCase()}_QUOTA_DAILY`);
@@ -48,12 +68,8 @@ export async function checkQuota(providerName) {
  * Global_Settings sheet.  Call this after a successful send.
  */
 export async function incrementQuota(providerName) {
-  const db = await getDatabase();
-  const sheet = db.sheetsByTitle["Global_Settings"];
-  if (!sheet) return;
-
-  await sheet.loadHeaderRow();
-  const rows = await sheet.getRows();
+  const { sheet, rows } = await getGlobalSettingsRows();
+  if (!sheet || !rows) return;
 
   const sentKey = `${providerName.toUpperCase()}_SENT_TODAY`;
   const sentIndex = rows.findIndex((r) => r.get("Setting_Key") === sentKey);
@@ -61,10 +77,11 @@ export async function incrementQuota(providerName) {
 
   if (sentIndex === -1) {
     // Add new row if it does not exist yet
-    await sheet.addRow({
+    const newRow = await sheet.addRow({
       Setting_Key: sentKey,
       Setting_Value: "1",
     });
+    rows.push(newRow);
   } else {
     const current = parseInt(sentRow.get("Setting_Value") || "0");
     sentRow.set("Setting_Key", sentKey);
@@ -79,12 +96,8 @@ export async function incrementQuota(providerName) {
  * after we already incremented the counter (rollback).
  */
 export async function decrementQuotaRollback(providerName) {
-  const db = await getDatabase();
-  const sheet = db.sheetsByTitle["Global_Settings"];
-  if (!sheet) return;
-
-  await sheet.loadHeaderRow();
-  const rows = await sheet.getRows();
+  const { sheet, rows } = await getGlobalSettingsRows();
+  if (!sheet || !rows) return;
 
   const sentKey = `${providerName.toUpperCase()}_SENT_TODAY`;
   const sentIndex = rows.findIndex((r) => r.get("Setting_Key") === sentKey);

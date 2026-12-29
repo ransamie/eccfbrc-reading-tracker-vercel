@@ -50,6 +50,7 @@ export async function sendRegistrationEmail({
   formEdition,
   templates,
   message,
+  allRows,
 }) {
   // 1️⃣ Resolve the template object
   const copy = templates ? normalizeEmailTemplates(templates) : DEFAULT_EMAIL_TEMPLATES;
@@ -77,7 +78,8 @@ export async function sendRegistrationEmail({
     formData: registration.formData,
   };
 
-  const rowObject = (await (await getRegistrationsSheet()).getRows()).find((r) => r.get("Registration_ID") === registration.id);
+  const rows = allRows || (await (await getRegistrationsSheet()).getRows());
+  const rowObject = rows.find((r) => r.get("Registration_ID") === registration.id);
   if (!rowObject) {
     throw new Error(`Could not find row for registration ${registration.id}`);
   }

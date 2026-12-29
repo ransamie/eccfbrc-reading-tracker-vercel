@@ -66,6 +66,7 @@ export async function POST(request) {
           message,
           formEdition: form ? form.edition : "",
           templates,
+          allRows,
         });
         results.push({ id: registration.id, name: registration.name, ok: true });
       } catch (error) {
