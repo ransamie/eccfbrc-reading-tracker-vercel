@@ -2316,7 +2316,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
           const isCurrentlyActiveLive = (settings.Active_Round === activeTargetRound && (settings.Active_Edition || "New Testament (3 chapters daily)") === selectedEdition);
 
           return (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '1050px', margin: '0 auto' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '1400px', margin: '0 auto' }}>
               
               {/* TOP ROUND SWITCHER BAR */}
               <div style={{
@@ -3805,7 +3805,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
             border: '1px solid var(--border)',
             padding: '1.5rem',
             boxShadow: '0 10px 30px rgba(0, 0, 0, 0.2)',
-            maxWidth: '1050px',
+            maxWidth: '1400px',
             margin: '0 auto'
           }}>
             
