@@ -2436,8 +2436,10 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '0.35rem',
-                          padding: '0.4rem 0.85rem',
-                          borderRadius: '0.5rem',
+                          padding: '0.42rem 0.9rem',
+                          borderRadius: '999px',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0,
                           backgroundColor: isSelected ? 'var(--accent)' : (isActiveLive ? 'rgba(16, 185, 129, 0.12)' : 'transparent'),
                           border: `1px solid ${isSelected ? 'var(--accent)' : (isActiveLive ? 'rgba(16, 185, 129, 0.3)' : 'transparent')}`,
                           color: isSelected ? '#fff' : (isActiveLive ? '#34D399' : 'var(--text-primary)'),
@@ -2474,8 +2476,10 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.3rem',
-                      padding: '0.4rem 0.8rem',
-                      borderRadius: '0.5rem',
+                      padding: '0.42rem 0.85rem',
+                      borderRadius: '999px',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
                       backgroundColor: showCustomRoundInput ? 'rgba(37, 99, 235, 0.15)' : 'transparent',
                       border: `1px dashed ${showCustomRoundInput ? 'var(--accent)' : 'var(--border)'}`,
                       color: showCustomRoundInput ? '#60A5FA' : 'var(--text-secondary)',
@@ -2609,22 +2613,41 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                 {/* Form Column (Question Builder) */}
                 <div style={{
                   backgroundColor: 'var(--surface)',
-                  borderRadius: '1rem',
+                  borderRadius: '1.15rem',
                   border: `1.5px solid ${editingQuestionId ? 'var(--accent)' : 'var(--border)'}`,
-                  padding: '1.5rem',
+                  padding: '1.35rem',
                   boxShadow: '0 10px 30px rgba(0, 0, 0, 0.2)'
                 }}>
-                  
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)' }}>
+                      {editingQuestionId ? "Edit Question" : "Step 2: Add Questions"}
+                    </span>
+                    <span style={{
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      padding: '0.2rem 0.65rem',
+                      borderRadius: '999px',
+                      backgroundColor: 'rgba(59, 130, 246, 0.12)',
+                      border: '1px solid rgba(59, 130, 246, 0.3)',
+                      color: '#60A5FA',
+                    }}>
+                      Adding to {activeTargetRound}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                     {/* Mode Toggle Pills */}
                     <div style={{
                       display: 'flex',
                       backgroundColor: 'var(--surface-secondary)',
-                      borderRadius: '0.55rem',
-                      padding: '0.2rem',
+                      borderRadius: '999px',
+                      padding: '0.25rem',
                       border: '1px solid var(--border-light)',
                       gap: '0.2rem',
-                      flexWrap: 'wrap'
+                      flexWrap: 'nowrap',
+                      overflowX: 'auto',
+                      scrollbarWidth: 'none',
+                      width: '100%'
                     }}>
                       <button
                         type="button"
@@ -2632,10 +2655,13 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
+                          justifyContent: 'center',
                           gap: '0.35rem',
-                          padding: '0.35rem 0.75rem',
-                          borderRadius: '0.45rem',
+                          padding: '0.42rem 0.85rem',
+                          borderRadius: '999px',
                           border: 'none',
+                          flex: '1 0 auto',
+                          whiteSpace: 'nowrap',
                           backgroundColor: builderMode === "single" ? 'var(--accent)' : 'transparent',
                           color: builderMode === "single" ? '#fff' : 'var(--text-secondary)',
                           fontSize: '0.82rem',
@@ -2659,10 +2685,13 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
+                          justifyContent: 'center',
                           gap: '0.35rem',
-                          padding: '0.35rem 0.75rem',
-                          borderRadius: '0.45rem',
+                          padding: '0.42rem 0.85rem',
+                          borderRadius: '999px',
                           border: 'none',
+                          flex: '1 0 auto',
+                          whiteSpace: 'nowrap',
                           backgroundColor: builderMode === "bulk" ? 'var(--accent)' : 'transparent',
                           color: builderMode === "bulk" ? '#fff' : 'var(--text-secondary)',
                           fontSize: '0.82rem',
@@ -2686,10 +2715,13 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                         style={{
                           display: 'inline-flex',
                           alignItems: 'center',
+                          justifyContent: 'center',
                           gap: '0.35rem',
-                          padding: '0.35rem 0.75rem',
-                          borderRadius: '0.45rem',
+                          padding: '0.42rem 0.85rem',
+                          borderRadius: '999px',
                           border: 'none',
+                          flex: '1 0 auto',
+                          whiteSpace: 'nowrap',
                           backgroundColor: builderMode === "ai" ? 'var(--accent)' : 'transparent',
                           color: builderMode === "ai" ? '#fff' : 'var(--text-secondary)',
                           fontSize: '0.82rem',
