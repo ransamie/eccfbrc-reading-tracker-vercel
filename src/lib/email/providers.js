@@ -29,7 +29,7 @@
       from: fromEmail,
       to: [to],
       subject: template.subject,
-      html: template.body,
+      html: template.html ?? template.body,
       tags: Object.entries(variables || {}).map(([key, value]) => ({ name: key, value: String(value) })),
     }),
   });
