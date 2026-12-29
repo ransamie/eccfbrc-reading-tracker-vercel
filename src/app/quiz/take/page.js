@@ -314,182 +314,161 @@ export default function QuizTakePage() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1.5rem 1rem',
-        background: 'radial-gradient(ellipse at top, #1e293b 0%, #0f172a 100%)',
+        padding: '2.5rem 1.25rem',
+        background: 'radial-gradient(ellipse at top, #1e293b 0%, #0b1120 100%)',
         color: 'var(--text-primary)',
         fontFamily: 'var(--font-sans)'
       }}>
         <div style={{
-          maxWidth: '560px',
+          maxWidth: '600px',
           width: '100%',
-          backgroundColor: 'rgba(17, 24, 39, 0.75)',
-          backdropFilter: 'blur(20px)',
-          WebkitBackdropFilter: 'blur(20px)',
-          borderRadius: '1.25rem',
-          border: '1px solid rgba(255, 255, 255, 0.1)',
-          boxShadow: '0 25px 60px rgba(0, 0, 0, 0.5)',
-          overflow: 'hidden'
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '1.75rem'
         }}>
-          {/* Header Banner */}
-          <div style={{
-            background: 'linear-gradient(135deg, #1d4ed8 0%, #2563eb 50%, #3b82f6 100%)',
-            padding: '2.25rem 2rem',
-            textAlign: 'center',
-            color: '#fff',
-            position: 'relative'
-          }}>
-            <div style={{
-              width: '64px',
-              height: '64px',
-              borderRadius: '50%',
-              backgroundColor: 'rgba(255, 255, 255, 0.15)',
-              backdropFilter: 'blur(8px)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 1rem auto',
-              border: '1px solid rgba(255, 255, 255, 0.25)'
-            }}>
-              <img
-                src="/eccfbrclogo_square.png"
-                alt="ECCF Logo"
-                style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: '10px',
-                  backgroundColor: '#000',
-                  objectFit: 'cover',
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
-                }}
-              />
+          {/* Brand & Editorial Heading */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <img
+              src="/eccfbrclogo_square.png"
+              alt="ECCF Logo"
+              style={{
+                width: '52px',
+                height: '52px',
+                borderRadius: '10px',
+                backgroundColor: '#000',
+                objectFit: 'cover',
+                boxShadow: '0 6px 18px rgba(0, 0, 0, 0.35)',
+                flexShrink: 0
+              }}
+            />
+            <div>
+              <p style={{ margin: '0 0 0.2rem 0', fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#60A5FA' }}>
+                ECCF Bible Reading Challenge
+              </p>
+              <h1 style={{ fontSize: '1.75rem', fontWeight: '800', margin: 0, letterSpacing: '-0.02em', lineHeight: 1.15 }}>
+                Christian Integrity Check
+              </h1>
             </div>
-            <h1 style={{ fontSize: '1.65rem', fontWeight: '800', margin: 0, letterSpacing: '-0.5px' }}>
-              Christian Integrity Check
-            </h1>
-            <p style={{ margin: '0.4rem 0 0 0', opacity: 0.9, fontSize: '0.95rem' }}>
-              ECCF Bible Reading Challenge Tracker
+          </div>
+
+          {/* Left-Accented Pledge (No Boxy Card) */}
+          <div style={{
+            borderLeft: '3px solid #F59E0B',
+            paddingLeft: '1.15rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.35rem'
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', color: '#FCD34D', fontSize: '0.92rem', fontWeight: '700' }}>
+              <AlertTriangle size={16} />
+              <span>Walk in Truth &amp; Dignity</span>
+            </div>
+            <p style={{ margin: 0, color: '#CBD5E1', fontSize: '0.96rem', lineHeight: '1.6' }}>
+              As children of God, please complete this quiz sincerely{' '}
+              <strong style={{ color: '#FCD34D', fontWeight: '700' }}>without using Bibles, notes, or AI assistants</strong>.
+              Let our honesty reflect His light.
             </p>
           </div>
 
-          <div style={{ padding: '2rem' }}>
-            {/* Disclaimer Callout Box */}
-            <div style={{
-              background: 'rgba(245, 158, 11, 0.1)',
-              border: '1px solid rgba(245, 158, 11, 0.3)',
-              borderRadius: '0.85rem',
-              padding: '1.25rem',
-              marginBottom: '1.5rem',
-              display: 'flex',
-              gap: '1rem',
-              alignItems: 'flex-start'
-            }}>
-              <AlertTriangle size={24} style={{ color: '#F59E0B', flexShrink: 0, marginTop: '2px' }} />
+          {/* Candidate & Team Row */}
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1rem',
+            padding: '1.1rem 0',
+            borderTop: '1px solid rgba(255, 255, 255, 0.08)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
+          }}>
+            <div>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>
+                Candidate
+              </span>
+              <span style={{ fontSize: '1.05rem', fontWeight: '700', color: 'var(--text-primary)' }}>
+                {participant.fullName || "Member"}
+              </span>
+            </div>
+            {participant.team && (
               <div>
-                <h4 style={{ margin: '0 0 0.4rem 0', color: '#FCD34D', fontSize: '1rem', fontWeight: '700' }}>
-                  Walk in Truth & Dignity
-                </h4>
-                <p style={{ margin: 0, color: '#E2E8F0', fontSize: '0.92rem', lineHeight: '1.55' }}>
-                  As children of God, please complete this quiz sincerely 
-                  <strong style={{ color: '#FCD34D', fontWeight: '700' }}> without using Bibles, notes, or AI assistants</strong>. 
-                  Let our honesty reflect His light!
-                </p>
-              </div>
-            </div>
-
-            {/* Participant info badge */}
-            <div style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: '0.75rem',
-              background: 'var(--surface-secondary)',
-              padding: '1rem',
-              borderRadius: '0.75rem',
-              marginBottom: '1.5rem',
-              border: '1px solid var(--border-light)'
-            }}>
-              <div style={{ flex: '1 1 auto' }}>
-                <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600, display: 'block' }}>Candidate</span>
-                <span style={{ fontSize: '1rem', fontWeight: '700', color: 'var(--text-primary)' }}>{participant.fullName || "Member"}</span>
-              </div>
-              {participant.team && (
-                <div>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 600, display: 'block' }}>Team</span>
-                  <span style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.35rem',
-                    background: 'var(--accent-light)',
-                    color: 'var(--accent-hover)',
-                    padding: '0.2rem 0.6rem',
-                    borderRadius: '0.4rem',
-                    fontSize: '0.85rem',
-                    fontWeight: '700'
-                  }}>
-                    <Users size={13} /> {participant.team}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {/* Rule points */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', marginBottom: '2rem', fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <Clock size={18} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-                <span>The timer begins immediately and <strong style={{ color: 'var(--text-primary)' }}>cannot be paused</strong>.</span>
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                <WifiOff size={18} style={{ color: 'var(--accent)', flexShrink: 0 }} />
-                <span>Answers save automatically if your mobile network drops.</span>
-              </div>
-            </div>
-
-            {/* Action buttons */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <button
-                onClick={startQuiz}
-                disabled={isSubmitting}
-                style={{
-                  width: '100%',
-                  padding: '0.95rem',
-                  background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '0.65rem',
-                  fontSize: '1.05rem',
-                  fontWeight: '700',
-                  cursor: isSubmitting ? 'not-allowed' : 'pointer',
-                  display: 'flex',
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>
+                  Team
+                </span>
+                <span style={{
+                  display: 'inline-flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.5rem',
-                  boxShadow: '0 8px 20px rgba(37, 99, 235, 0.4)',
-                  transition: 'all 0.2s ease',
-                  opacity: isSubmitting ? 0.7 : 1
-                }}
-              >
-                {isSubmitting ? "Connecting to Quiz..." : "I Agree, Start Quiz"}
-                {!isSubmitting && <ChevronRight size={20} />}
-              </button>
+                  gap: '0.35rem',
+                  background: 'var(--accent-light)',
+                  color: 'var(--accent-hover)',
+                  padding: '0.25rem 0.75rem',
+                  borderRadius: '999px',
+                  fontSize: '0.85rem',
+                  fontWeight: '700'
+                }}>
+                  <Users size={13} /> {participant.team}
+                </span>
+              </div>
+            )}
+          </div>
 
-              <button
-                onClick={() => router.push("/quiz")}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem',
-                  background: 'transparent',
-                  color: 'var(--text-secondary)',
-                  border: '1px solid transparent',
-                  borderRadius: '0.5rem',
-                  fontSize: '0.9rem',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease'
-                }}
-                onMouseOver={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; }}
-                onMouseOut={(e) => { e.currentTarget.style.color = 'var(--text-secondary)'; }}
-              >
-                ← Back to Details
-              </button>
+          {/* Rule points */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <Clock size={17} style={{ color: '#60A5FA', flexShrink: 0 }} />
+              <span>The timer begins immediately and <strong style={{ color: 'var(--text-primary)' }}>cannot be paused</strong>.</span>
             </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <WifiOff size={17} style={{ color: '#60A5FA', flexShrink: 0 }} />
+              <span>Answers save automatically if your mobile network drops.</span>
+            </div>
+          </div>
+
+          {/* Action buttons */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', paddingTop: '0.25rem' }}>
+            <button
+              onClick={startQuiz}
+              disabled={isSubmitting}
+              style={{
+                width: '100%',
+                padding: '0.95rem 1.5rem',
+                background: 'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)',
+                color: '#fff',
+                border: 'none',
+                borderRadius: '999px',
+                fontSize: '1.02rem',
+                fontWeight: '700',
+                cursor: isSubmitting ? 'not-allowed' : 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.5rem',
+                boxShadow: '0 8px 24px rgba(37, 99, 235, 0.35)',
+                transition: 'all 0.2s ease',
+                opacity: isSubmitting ? 0.7 : 1
+              }}
+            >
+              {isSubmitting ? "Connecting to Quiz..." : "I Agree, Start Quiz"}
+              {!isSubmitting && <ChevronRight size={20} />}
+            </button>
+
+            <button
+              onClick={() => router.push("/quiz")}
+              style={{
+                width: '100%',
+                padding: '0.65rem',
+                background: 'transparent',
+                color: 'var(--text-secondary)',
+                border: 'none',
+                borderRadius: '999px',
+                fontSize: '0.88rem',
+                cursor: 'pointer',
+                transition: 'color 0.2s ease'
+              }}
+              onMouseOver={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; }}
+              onMouseOut={(e) => { e.currentTarget.style.color = 'var(--text-secondary)'; }}
+            >
+              ← Back to Details
+            </button>
           </div>
         </div>
       </div>
