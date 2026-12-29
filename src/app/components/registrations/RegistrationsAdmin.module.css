@@ -55,7 +55,7 @@
 
 .topActions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 
-.main { max-width: 1160px; margin: 0 auto; padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }
+.main { max-width: 1400px; margin: 0 auto; padding: 1rem 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; }
 
 /* Tabs: flat text tabs without pill fills, rules or underlines */
 .tabs {

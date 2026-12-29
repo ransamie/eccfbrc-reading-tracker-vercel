@@ -1712,7 +1712,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
         top: 0,
         zIndex: 40
       }}>
-        <div className="quiz-header-wrap" style={{ maxWidth: '1050px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div className="quiz-header-wrap" style={{ maxWidth: '1400px', margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <img
@@ -1818,7 +1818,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
       </header>
 
       {/* Main Container */}
-      <main style={{ maxWidth: '1000px', margin: '1.5rem auto 0 auto', padding: '0 1rem' }}>
+      <main style={{ maxWidth: '1400px', margin: '1.5rem auto 0 auto', padding: '0 1rem' }}>
         
         {/* Tab Buttons (Responsive, Clean Pill Bar) */}
         <div className="quiz-tab-bar" style={{
