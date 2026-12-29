@@ -99,8 +99,15 @@ export async function GET(request) {
       isTeamMatch(m.team, teamParam)
     );
 
-    // Filter results for this team
+    const activeEdition = String(
+      globalData?.settings?.Challenge_Edition || settings?.Active_Edition || "New Testament (3 chapters daily)"
+    ).trim().toLowerCase();
+
+    // Filter results for this team and active edition
     const teamResults = rawResults.filter(r => {
+      const rEdition = String(r.edition || "New Testament (3 chapters daily)").trim().toLowerCase();
+      if (rEdition !== activeEdition) return false;
+
       // 1. Direct team name match
       if (isTeamMatch(r.team, teamParam)) return true;
 
