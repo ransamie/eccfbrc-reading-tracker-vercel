@@ -19,14 +19,14 @@ export async function sendEmailWithFallback({ template, variables, to }) {
   // Build the ordered list: primary first, then fallbacks preserving order
   const providers = [EMAIL_PROVIDERS.resend, ...Object.values(EMAIL_PROVIDERS).filter((p) => p.status === "fallback")];
 
-  let lastError = null;
+  const errors = [];
 
   for (const provider of providers) {
     // 1️⃣ Check quota
     const { allowed, remaining, exhausted } = await checkQuota(provider.name);
     if (!allowed || exhausted) {
       console.log(`${provider.name} quota exhausted (remaining=${remaining}/${EMAIL_PROVIDERS[provider.name]?.quota?.daily}), trying next provider...`);
-      lastError = new Error(`${provider.name} quota exhausted`);
+      errors.push(`${provider.name}: quota exhausted`);
       continue;
     }
 
@@ -48,13 +48,13 @@ export async function sendEmailWithFallback({ template, variables, to }) {
       }
 
       console.log(`${provider.name} send failed: ${error.message}, trying next provider...`);
-      lastError = error;
+      errors.push(`${provider.name}: ${error.message}`);
       continue;
     }
   }
 
   // All providers failed
-  throw new Error(`All email providers exhausted. Last error: ${lastError ? lastError.message : "unknown"}`);
+  throw new Error(`All email providers exhausted. Errors: ${errors.join(" | ") || "unknown"}`);
 }
 
 // Export the config for use by other modules if needed

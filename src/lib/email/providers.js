@@ -30,7 +30,10 @@
       to: [to],
       subject: template.subject,
       html: template.html ?? template.body,
-      tags: Object.entries(variables || {}).map(([key, value]) => ({ name: key, value: String(value) })),
+      tags: Object.entries(variables || {}).map(([key, value]) => ({
+        name: String(key).replace(/[^a-zA-Z0-9_-]/g, "_"),
+        value: String(value).replace(/[^a-zA-Z0-9_-]/g, "_"),
+      })),
     }),
   });
 
@@ -44,7 +47,7 @@
         errorMsg = json.message;
       }
     } catch {}
-    throw new Error(`Resend error: ${errorMsg}`);
+    throw new Error(`${provider.name} error: ${errorMsg}`);
   }
   return res.json();
 }
