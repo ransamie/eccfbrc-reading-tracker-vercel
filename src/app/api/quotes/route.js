@@ -44,7 +44,7 @@ function rowToQuote(row) {
     category: row.get("Category") || "",
     edition: row.get("Edition") || "",
     design: {
-      paletteId: row.get("Palette_ID") || "sky",
+      paletteId: row.get("Palette_ID") || "template",
       fontScale: Number(row.get("Font_Scale") || 1) || 1,
       showReference: String(row.get("Show_Reference") ?? "true").toLowerCase() !== "false",
     },
@@ -99,7 +99,7 @@ export async function POST(request) {
       Author: clean(quote.author, 160),
       Category: clean(quote.category, 80),
       Edition: clean(quote.edition, 80),
-      Palette_ID: clean(design.paletteId || "sky", 40),
+      Palette_ID: clean(design.paletteId || "template", 40),
       Font_Scale: Number.isFinite(fontScale) ? Math.min(1.4, Math.max(0.7, fontScale)) : 1,
       Show_Reference: design.showReference === false ? "false" : "true",
       Created_At: existing?.get("Created_At") || now,

@@ -437,6 +437,44 @@
 }
 .emptyLarge strong { color: var(--text-primary); font-size: 1rem; }
 
+.templateCard {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.65rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--border);
+  background: var(--surface-secondary);
+}
+
+.templateThumb {
+  width: 86px;
+  height: 86px;
+  flex-shrink: 0;
+  border-radius: 0.45rem;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.templateCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.templateCopy strong {
+  font-size: 0.78rem;
+  color: var(--text-primary);
+}
+
+.templateCopy span {
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
 .swatchGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

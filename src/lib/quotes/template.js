@@ -1,91 +1,25 @@
 // Shared design tokens and helpers for the Quote To Devote studio.
 
+export const QUOTE_TEMPLATE_BACKGROUND = "/quotes/quote-template.jpg";
+
+// The supplied artwork is the exact, locked design. Kept as a single-entry
+// list so saved quotes remain compatible with the existing Palette_ID field.
 export const QUOTE_PALETTES = [
   {
-    id: "sky",
-    label: "Sky",
-    skyTop: "#b8dff8",
-    skyMid: "#dff2ff",
-    skyBottom: "#f8fcff",
-    sun: "#ffffff",
-    cloud: "#ffffff",
-    cloudOpacity: 0.72,
-    brush: "#0f9b9b",
-    brushDark: "#0b7c82",
-    brushLight: "#5ed4cc",
-    accent: "#0d8a8a",
-    ink: "#12324a",
-    pillText: "#0b5f6b",
-    frame: "#ffffff",
-    quoteMark: "#0f9b9b",
-    swatch: ["#b8dff8", "#0f9b9b", "#12324a"],
-  },
-  {
-    id: "dawn",
-    label: "Dawn",
-    skyTop: "#ffd9c2",
-    skyMid: "#ffeedf",
-    skyBottom: "#fffaf5",
-    sun: "#fff7d6",
-    cloud: "#ffffff",
-    cloudOpacity: 0.7,
-    brush: "#e07a5f",
-    brushDark: "#c25f47",
-    brushLight: "#f4b199",
-    accent: "#c25f47",
-    ink: "#4a2418",
-    pillText: "#9a3f2c",
-    frame: "#fffdfb",
-    quoteMark: "#e07a5f",
-    swatch: ["#ffd9c2", "#e07a5f", "#4a2418"],
-  },
-  {
-    id: "mint",
-    label: "Mint",
-    skyTop: "#c8f0e4",
-    skyMid: "#e8fbf4",
-    skyBottom: "#f9fffd",
-    sun: "#ffffff",
-    cloud: "#ffffff",
-    cloudOpacity: 0.72,
-    brush: "#0f9d7a",
-    brushDark: "#0a7c60",
-    brushLight: "#6ee0bf",
-    accent: "#0a8067",
-    ink: "#123b34",
-    pillText: "#0a6654",
-    frame: "#ffffff",
-    quoteMark: "#0f9d7a",
-    swatch: ["#c8f0e4", "#0f9d7a", "#123b34"],
-  },
-  {
-    id: "lilac",
-    label: "Lilac",
-    skyTop: "#dcd9fb",
-    skyMid: "#f0eeff",
-    skyBottom: "#fbfaff",
-    sun: "#fff8ff",
-    cloud: "#ffffff",
-    cloudOpacity: 0.7,
-    brush: "#7c6bd6",
-    brushDark: "#6150bd",
-    brushLight: "#b9aef3",
-    accent: "#6553c4",
-    ink: "#29234d",
-    pillText: "#4d3da8",
-    frame: "#ffffff",
-    quoteMark: "#7c6bd6",
-    swatch: ["#dcd9fb", "#7c6bd6", "#29234d"],
+    id: "template",
+    label: "Exact template",
+    background: QUOTE_TEMPLATE_BACKGROUND,
+    swatch: ["#bfe6fb", "#0d9fb5", "#ffffff"],
   },
 ];
 
 export const OUTPUT_PRESETS = [
-  { id: "standard", label: "Standard", width: 1080 },
+  { id: "standard", label: "Standard", width: 1600 },
   { id: "high", label: "High-resolution", width: 2160 },
 ];
 
 export const DEFAULT_QUOTE_DESIGN = {
-  paletteId: "sky",
+  paletteId: "template",
   fontScale: 1,
   showReference: true,
   outputId: "standard",
@@ -107,8 +41,8 @@ export function getOutputPreset(id) {
   return OUTPUT_PRESETS.find(o => o.id === id) || OUTPUT_PRESETS[0];
 }
 
-// The card frame adds the oversized quotation marks, so longer passages step
-// down automatically to stay inside the white frame.
+// Starting text size for the template's empty quote area. The card also
+// auto-fits the rendered text so long passages always stay inside the frame.
 export function quoteFontSizeEm(text) {
   const len = String(text || "").trim().length;
   if (len <= 75) return 2.75;

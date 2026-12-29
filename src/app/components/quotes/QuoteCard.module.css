@@ -1,5 +1,6 @@
-/* 1:1 "Quote To Devote" graphic. Every dimension is in em so the card scales
-   proportionally from preview size to full-resolution export. */
+/* 1:1 "Quote To Devote" graphic built on the exact supplied template artwork.
+   Every dimension is em/percentage based so the card scales proportionally
+   from the preview to a full-resolution PNG export. */
 
 .card {
   position: relative;
@@ -7,198 +8,89 @@
   flex: 0 0 auto;
   isolation: isolate;
   font-family: "Inter", sans-serif;
-  background: #e8f5fe;
+  background: #bfe6fb;
   line-height: 1.2;
   -webkit-font-smoothing: antialiased;
 }
 
-.sky {
+.template {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   z-index: 0;
-}
-
-.logoLockup {
-  position: absolute;
-  top: 0.85em;
-  left: 1.2em;
-  width: 13em;
-  height: 13em;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-}
-
-.logoImg {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 0.35em 0.7em rgba(8, 56, 74, 0.18));
-}
-
-.brushWrap {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  width: 83%;
-  transform: translate(-50%, -50%) rotate(-2.2deg);
-  z-index: 1;
-  line-height: 0;
-}
-
-.brushWrap svg {
   display: block;
   width: 100%;
-  height: auto;
-  overflow: visible;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  pointer-events: none;
 }
 
-.frame {
+/* Empty teal interior of the supplied template, between "To Devote" and the
+   white club pill, inside the rounded white frame. */
+.quoteArea {
   position: absolute;
-  left: 16%;
-  top: 28.5%;
-  width: 68%;
-  height: 47.5%;
+  left: 22.5%;
+  top: 46.75%;
+  width: 55%;
+  height: 21.6%;
   z-index: 2;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  padding: 2.25em 4.1em 2.35em;
-  border-radius: 2.15em;
-  background: var(--q-frame);
-  box-shadow:
-    0 1.1em 2.8em rgba(10, 66, 82, 0.24),
-    0 0.25em 0.7em rgba(10, 66, 82, 0.12),
-    inset 0 0 0 0.28em rgba(255, 255, 255, 0.7);
+  justify-content: center;
   overflow: hidden;
+  color: #ffffff;
 }
 
-.quoteMarkOpen,
-.quoteMarkClose {
-  position: absolute;
-  font-family: Georgia, "Times New Roman", serif;
-  color: var(--q-quote-mark);
-  opacity: 0.92;
-  line-height: 0.78;
-  user-select: none;
-}
-
-.quoteMarkOpen {
-  left: 0.18em;
-  top: 0.02em;
-  font-size: 8.4em;
-}
-
-.quoteMarkClose {
-  right: 0.2em;
-  bottom: 0.05em;
-  font-size: 9.6em;
-}
-
-.headingBlock {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  flex-shrink: 0;
-}
-
-.scriptHeading {
-  font-family: "Dancing Script", "Brush Script MT", cursive;
-  font-size: 4.15em;
-  font-weight: 700;
-  line-height: 0.88;
-  color: var(--q-accent);
-  letter-spacing: -0.01em;
-  padding: 0 0.1em 0.04em;
-}
-
-.subheading {
-  margin-top: 0.3em;
-  font-family: "Inter", sans-serif;
-  font-size: 1.28em;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--q-ink);
-  padding-left: 0.2em;
-}
-
-.quoteBody {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  min-height: 0;
+.quoteContent {
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0.55em 0.1em 0.05em;
-  overflow: hidden;
+  text-align: center;
+  color: #ffffff;
 }
 
 .quoteText {
   margin: 0;
   width: 100%;
-  max-width: 100%;
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 500;
-  line-height: 1.38;
-  letter-spacing: 0.002em;
-  color: var(--q-ink);
-  text-align: center;
-  overflow-wrap: break-word;
+  line-height: 1.3;
+  letter-spacing: 0.004em;
+  color: #ffffff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0.06em 0.2em rgba(4, 54, 72, 0.2);
 }
 
 .quotePlaceholder {
   margin: 0;
-  max-width: 100%;
+  width: 100%;
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 500;
-  line-height: 1.38;
-  color: var(--q-ink);
-  opacity: 0.45;
+  font-size: 0.72em;
+  line-height: 1.3;
+  color: #ffffff;
+  opacity: 0.62;
   text-align: center;
+  text-shadow: 0 0.06em 0.2em rgba(4, 54, 72, 0.16);
 }
 
 .attribution {
-  margin-top: 1.05em;
+  margin-top: 0.55em;
+  max-width: 100%;
   font-family: "Inter", sans-serif;
-  font-size: 1.12em;
+  font-style: normal;
+  font-size: 0.42em;
   font-weight: 700;
   line-height: 1.35;
-  letter-spacing: 0.035em;
-  color: var(--q-accent);
+  letter-spacing: 0.065em;
+  text-transform: uppercase;
+  color: #ffffff;
   text-align: center;
-  flex-shrink: 0;
-}
-
-.pill {
-  position: absolute;
-  left: 50%;
-  bottom: 5.1%;
-  transform: translateX(-50%);
-  z-index: 3;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0.62em 1.95em 0.64em 2.1em;
-  border-radius: 999px;
-  border: 0.1em solid rgba(13, 138, 138, 0.28);
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 0.55em 1.5em rgba(9, 64, 79, 0.18);
-  font-family: "Inter", sans-serif;
-  font-size: 1.12em;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.155em;
-  color: var(--q-pill);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-shadow: 0 0.12em 0.35em rgba(4, 54, 72, 0.2);
 }

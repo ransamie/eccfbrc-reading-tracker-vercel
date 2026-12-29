@@ -30,11 +30,9 @@ import styles from "./QuoteStudio.module.css";
 import {
   DEFAULT_QUOTE_DESIGN,
   OUTPUT_PRESETS,
-  QUOTE_PALETTES,
   SAMPLE_QUOTE,
   formatQuoteAttribution,
   getOutputPreset,
-  getQuotePalette,
   slugifyQuote,
 } from "@/lib/quotes/template";
 
@@ -80,7 +78,7 @@ function cleanDraft(draft) {
 
 function designForSave(design) {
   return {
-    paletteId: design.paletteId,
+    paletteId: "template",
     fontScale: design.fontScale,
     showReference: design.showReference,
   };
@@ -110,19 +108,20 @@ export default function QuoteStudio() {
   }, []);
 
   const output = getOutputPreset(design.outputId);
-  const palette = getQuotePalette(design.paletteId);
 
   // ---------------------------------------------------------------- persistence
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(DESIGN_KEY) || "null");
-      if (saved && typeof saved === "object") setDesign({ ...DEFAULT_QUOTE_DESIGN, ...saved });
+      if (saved && typeof saved === "object") {
+        setDesign({ ...DEFAULT_QUOTE_DESIGN, ...saved, paletteId: "template" });
+      }
     } catch {
       /* ignore */
     }
     if (typeof document !== "undefined" && document.fonts?.load) {
-      document.fonts.load("700 48px 'Dancing Script'").catch(() => {});
       document.fonts.load("italic 500 32px 'Playfair Display'").catch(() => {});
+      document.fonts.load("700 16px 'Inter'").catch(() => {});
     }
     loadLibrary();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,7 +169,7 @@ export default function QuoteStudio() {
     setDesign(prev => ({
       ...DEFAULT_QUOTE_DESIGN,
       outputId: prev.outputId,
-      paletteId: savedDesign.paletteId || "sky",
+      paletteId: "template",
       fontScale: Number(savedDesign.fontScale) || 1,
       showReference: savedDesign.showReference !== false,
     }));
@@ -284,8 +283,8 @@ export default function QuoteStudio() {
       try {
         await document.fonts.ready;
         await Promise.all([
-          document.fonts.load("700 48px 'Dancing Script'"),
           document.fonts.load("italic 500 32px 'Playfair Display'"),
+          document.fonts.load("500 32px 'Playfair Display'"),
           document.fonts.load("700 16px 'Inter'"),
         ]).catch(() => {});
         const img = captureRef.current.querySelector("img");
@@ -542,7 +541,7 @@ export default function QuoteStudio() {
                 <strong>Make it fit beautifully</strong>
                 <span>
                   Quotes around 20–150 words look strongest. Longer passages automatically step down in size
-                  so everything stays inside the white frame. {draftAttribution ? `Preview attribution: “${draftAttribution}”.` : "Add a reference to show it beneath the quote."}
+                  so everything stays inside the teal frame. {draftAttribution ? `Preview attribution: “${draftAttribution}”.` : "Add a reference to show it beneath the quote."}
                 </span>
               </div>
             </section>
@@ -550,7 +549,7 @@ export default function QuoteStudio() {
             <section className={`${styles.panel} ${styles.previewPanel}`}>
               <div className={styles.panelHead}>
                 <h2 className={styles.panelTitle}><Sparkles size={17} /> Live preview</h2>
-                <span className={styles.muted}>{output.width} × {output.width}px · {palette.label} theme</span>
+                <span className={styles.muted}>{output.width} × {output.width}px · exact template</span>
               </div>
               <CardPreview quote={draft} design={design} maxWidth={640} />
               <div className={styles.exportRow}>
@@ -619,7 +618,6 @@ export default function QuoteStudio() {
             ) : (
               <div className={styles.quoteList}>
                 {filteredQuotes.map(item => {
-                  const itemPalette = getQuotePalette(item.design?.paletteId);
                   const attribution = formatQuoteAttribution(item);
                   return (
                     <article key={`${item.source}-${item.id}`} className={styles.quoteItem}>
@@ -627,7 +625,7 @@ export default function QuoteStudio() {
                         <div className={styles.quoteItemTop}>
                           <span
                             className={styles.paletteDot}
-                            style={{ background: `linear-gradient(135deg, ${itemPalette.skyTop}, ${itemPalette.brush})` }}
+                            style={{ background: "linear-gradient(135deg, #bfe6fb, #0d9fb5)" }}
                           />
                           <span className={styles.quoteItemSource}>
                             {item.source === "cloud" ? "Cloud" : "Local draft"}
@@ -678,27 +676,14 @@ export default function QuoteStudio() {
             <section className={styles.panel}>
               <h2 className={styles.panelTitle}><Palette size={17} /> Graphic design</h2>
 
-              <div className={styles.control}>
-                <span>Color theme</span>
-                <div className={styles.swatchGrid}>
-                  {QUOTE_PALETTES.map(p => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className={`${styles.swatch} ${design.paletteId === p.id ? styles.swatchActive : ""}`}
-                      onClick={() => updateDesign({ paletteId: p.id })}
-                      title={p.label}
-                    >
-                      <span
-                        className={styles.swatchPreview}
-                        style={{ background: `linear-gradient(135deg, ${p.skyTop}, ${p.skyMid} 48%, ${p.brush})` }}
-                      >
-                        <i style={{ background: p.frame }} />
-                        <i style={{ background: p.accent }} />
-                      </span>
-                      <span className={styles.swatchLabel}>{p.label}</span>
-                    </button>
-                  ))}
+              <div className={styles.templateCard}>
+                <img src="/quotes/quote-template.jpg" alt="" className={styles.templateThumb} />
+                <div className={styles.templateCopy}>
+                  <strong>Exact template — locked design</strong>
+                  <span>
+                    The background, brush frame, heading, logo, and club pill stay exactly as supplied.
+                    Quote text and the optional reference are placed in the empty center area.
+                  </span>
                 </div>
               </div>
 
@@ -747,10 +732,10 @@ export default function QuoteStudio() {
               </button>
 
               <div className={styles.tipBox}>
-                <strong>Each quote remembers its look</strong>
+                <strong>Each quote remembers its text settings</strong>
                 <span>
-                  Theme, text size, and attribution visibility are saved with the quote. Export resolution is
-                  remembered for your next download.
+                  Text size and attribution visibility are saved with the quote, while the exact template stays
+                  locked. Export resolution is remembered for your next download.
                 </span>
               </div>
             </section>
@@ -758,7 +743,7 @@ export default function QuoteStudio() {
             <section className={`${styles.panel} ${styles.previewPanel}`}>
               <div className={styles.panelHead}>
                 <h2 className={styles.panelTitle}><Sparkles size={17} /> Live preview</h2>
-                <span className={styles.muted}>{output.width} × {output.width}px · {palette.label} theme</span>
+                <span className={styles.muted}>{output.width} × {output.width}px · exact template</span>
               </div>
               <CardPreview quote={draft} design={design} maxWidth={640} />
               <div className={styles.exportRow}>
