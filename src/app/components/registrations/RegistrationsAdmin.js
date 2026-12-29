@@ -571,10 +571,10 @@ export default function RegistrationsAdmin() {
             <div className={styles.sendActions}>
               <button
                 className={`${styles.btn} ${styles.btnPrimary}`}
-                disabled={Boolean(busy) || !data?.bridgeConfigured}
+                disabled={Boolean(busy) || !data?.bridgeConfigured || !pendingWelcomeIds().length}
                 onClick={() => sendBatch("welcome", pendingWelcomeIds())}
               >
-                {busy === "welcome" ? <Loader2 size={15} className={styles.spin} /> : <Mail size={15} />} Welcome to pending
+                {busy === "welcome" ? <Loader2 size={15} className={styles.spin} /> : <Mail size={15} />} Welcome to pending / failed ({pendingWelcomeIds().length})
               </button>
               <button
                 className={styles.btn}
