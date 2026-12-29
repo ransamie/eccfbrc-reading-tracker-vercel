@@ -37,7 +37,14 @@
   if (res.status === 429) throw new Error("daily_exhausted");
   if (!res.ok) {
     const txt = await res.text();
-    throw new Error(`Resend error: ${txt}`);
+    let errorMsg = txt;
+    try {
+      const json = JSON.parse(txt);
+      if (json.message) {
+        errorMsg = json.message;
+      }
+    } catch {}
+    throw new Error(`Resend error: ${errorMsg}`);
   }
   return res.json();
 }
