@@ -808,18 +808,18 @@ export default function AdminDashboard({ onLogout }) {
           <a
             href="/schedules"
             title="Open Schedule Studio"
-            className="tracker-btn-quiz tracker-btn-quiz-hub desktop-only"
+            className="tracker-btn-quiz tracker-btn-quiz-hub wide-desktop-only"
           >
-            <CalendarDays size={15} /> <span className="desktop-only">Schedule Studio</span>
+            <CalendarDays size={15} /> <span className="wide-desktop-only">Schedule Studio</span>
           </a>
 
           {/* Direct Link to Quote Studio */}
           <a
             href="/quotes"
             title="Open Quote To Devote Studio"
-            className="tracker-btn-quiz tracker-btn-quiz-hub desktop-only"
+            className="tracker-btn-quiz tracker-btn-quiz-hub wide-desktop-only"
           >
-            <Quote size={15} /> <span className="desktop-only">Quote Studio</span>
+            <Quote size={15} /> <span className="wide-desktop-only">Quote Studio</span>
           </a>
 
           {/* Refresh Database */}

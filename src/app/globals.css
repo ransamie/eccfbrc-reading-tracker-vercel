@@ -652,6 +652,12 @@ select option {
   }
 }
 
+@media (max-width: 1024px) {
+  .wide-desktop-only {
+    display: none !important;
+  }
+}
+
 /* ==========================================================================
    Quiz & Admin Mobile Responsive System
    ========================================================================== */
