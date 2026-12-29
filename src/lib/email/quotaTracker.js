@@ -56,9 +56,10 @@ export async function incrementQuota(providerName) {
   const rows = await sheet.getRows();
 
   const sentKey = `${providerName.toUpperCase()}_SENT_TODAY`;
-  let sentRow = rows.find((r) => r.get("Setting_Key") === sentKey);
+  const sentIndex = rows.findIndex((r) => r.get("Setting_Key") === sentKey);
+  let sentRow = rows[sentIndex];
 
-  if (!sentRow) {
+  if (sentIndex === -1) {
     // Add new row if it does not exist yet
     await sheet.addRow({
       Setting_Key: sentKey,
@@ -66,8 +67,9 @@ export async function incrementQuota(providerName) {
     });
   } else {
     const current = parseInt(sentRow.get("Setting_Value") || "0");
-    await sheet.setRow(sentRow.getRowIndex(), {
-      ...sentRow,
+    // setRow expects a row index (number), not a row object
+    await sheet.setRow(sentIndex + 1, {
+      Setting_Key: sentKey,
       Setting_Value: String(current + 1),
     });
   }
