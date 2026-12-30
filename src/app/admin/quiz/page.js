@@ -1562,7 +1562,8 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
           <div 
             style={{
               width: '100%',
-              maxWidth: '440px',
+              maxWidth: '560px',
+              minWidth: 0,
               backgroundColor: '#111827',
               borderRadius: '1.25rem',
               border: '1px solid rgba(255, 255, 255, 0.12)',
@@ -1631,11 +1632,22 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                 {modalState.type === 'info' && <Info size={22} color="#3B82F6" />}
               </div>
 
-              <div style={{ flex: 1, paddingRight: '1rem' }}>
-                <h3 style={{ margin: '0 0 0.35rem 0', fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-primary)' }}>
+              <div style={{ flex: 1, minWidth: 0, paddingRight: '1rem' }}>
+                <h3 style={{ margin: '0 0 0.35rem 0', fontSize: '1.15rem', fontWeight: '800', color: 'var(--text-primary)', overflowWrap: 'anywhere' }}>
                   {modalState.title}
                 </h3>
-                <p style={{ margin: 0, fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
+                <p style={{
+                  margin: 0,
+                  fontSize: '0.92rem',
+                  color: 'var(--text-secondary)',
+                  lineHeight: '1.55',
+                  overflowWrap: 'anywhere',
+                  wordBreak: 'break-word',
+                  whiteSpace: 'pre-wrap',
+                  maxHeight: '50vh',
+                  overflowY: 'auto',
+                  paddingRight: '0.25rem'
+                }}>
                   {modalState.message}
                 </p>
               </div>
