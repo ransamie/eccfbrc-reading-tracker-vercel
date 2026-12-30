@@ -2523,9 +2523,9 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                       padding: '0.25rem',
                       border: '1px solid var(--border-light)',
                       gap: '0.2rem',
-                      flexWrap: 'nowrap',
-                      overflowX: 'auto',
-                      scrollbarWidth: 'none',
+                      flexWrap: 'wrap',
+                      minWidth: 0,
+                      maxWidth: '100%',
                       width: '100%'
                     }}>
                       <button
@@ -2539,7 +2539,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                           padding: '0.42rem 0.85rem',
                           borderRadius: '999px',
                           border: 'none',
-                          flex: '1 0 auto',
+                          flex: '1 1 auto',
                           whiteSpace: 'nowrap',
                           backgroundColor: builderMode === "single" ? 'var(--accent)' : 'transparent',
                           color: builderMode === "single" ? '#fff' : 'var(--text-secondary)',
@@ -2569,7 +2569,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                           padding: '0.42rem 0.85rem',
                           borderRadius: '999px',
                           border: 'none',
-                          flex: '1 0 auto',
+                          flex: '1 1 auto',
                           whiteSpace: 'nowrap',
                           backgroundColor: builderMode === "bulk" ? 'var(--accent)' : 'transparent',
                           color: builderMode === "bulk" ? '#fff' : 'var(--text-secondary)',
@@ -2599,7 +2599,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                           padding: '0.42rem 0.85rem',
                           borderRadius: '999px',
                           border: 'none',
-                          flex: '1 0 auto',
+                          flex: '1 1 auto',
                           whiteSpace: 'nowrap',
                           backgroundColor: builderMode === "ai" ? 'var(--accent)' : 'transparent',
                           color: builderMode === "ai" ? '#fff' : 'var(--text-secondary)',
@@ -2800,6 +2800,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                                   required
                                   style={{
                                     flex: 1,
+                                    minWidth: 0,
                                     backgroundColor: 'transparent',
                                     border: 'none',
                                     color: 'var(--text-primary)',
@@ -2950,10 +2951,12 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                       {/* Realtime parse result & action */}
                       {bulkText.trim() && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                          <div style={{
+                          <div className="quiz-bulk-status-bar" style={{
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '0.5rem',
                             padding: '0.65rem 0.85rem',
                             borderRadius: '0.5rem',
                             backgroundColor: parsedBulk.questions.length > 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)',
@@ -3167,7 +3170,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                         </div>
 
                         {/* Question Count & Difficulty in 2 cols */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 150px), 1fr))', gap: '0.75rem' }}>
                           <div>
                             <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: '700', color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
                               Count
@@ -3570,7 +3573,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                                 transition: 'all 0.2s ease'
                               }}
                             >
-                              <div style={{ flex: 1 }}>
+                              <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem', flexWrap: 'wrap' }}>
                                   <span style={{ fontSize: '0.75rem', fontWeight: 700, backgroundColor: 'var(--accent-light)', color: 'var(--accent-hover)', padding: '0.15rem 0.5rem', borderRadius: '0.3rem' }}>
                                     {q.round}
@@ -3587,7 +3590,7 @@ Where was Jesus born?\tNazareth\tJerusalem\tBethlehem\tJericho\tBethlehem`;
                                   {q.question}
                                 </p>
 
-                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.45rem' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '0.45rem' }}>
                                   {[
                                     { label: 'A', text: q.option1 },
                                     { label: 'B', text: q.option2 },

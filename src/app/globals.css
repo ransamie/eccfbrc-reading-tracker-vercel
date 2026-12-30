@@ -661,9 +661,14 @@ select option {
 /* ==========================================================================
    Quiz & Admin Mobile Responsive System
    ========================================================================== */
+.quiz-admin-grid > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 @media (max-width: 768px) {
   .quiz-admin-grid {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 
