@@ -272,6 +272,32 @@ export async function syncTeamsFromTracker() {
   return synced;
 }
 
+// Updates the Team column on matching Registrations rows (matched by phone).
+// Used when an admin reassigns a member's team from the Members manager.
+// pairs: [{ phone, team }]
+export async function syncTeamsToRegistrations(pairs = []) {
+  const byPhone = new Map();
+  for (const pair of pairs) {
+    const norm = normalizePhone(pair?.phone);
+    if (norm && pair?.team !== undefined) byPhone.set(norm, String(pair.team || "").trim());
+  }
+  if (!byPhone.size) return 0;
+  const sheet = await getRegistrationsSheet();
+  const rows = await sheet.getRows();
+  let updated = 0;
+  for (const row of rows) {
+    const norm = normalizePhone(row.get("Phone"));
+    if (!norm || !byPhone.has(norm)) continue;
+    const team = byPhone.get(norm);
+    if (String(row.get("Team") || "").trim() !== team) {
+      row.set("Team", team);
+      await row.save();
+      updated += 1;
+    }
+  }
+  return updated;
+}
+
 // Reads only Global_Settings \u2014 cheap enough to call from public routes.
 export async function getPublicSettings() {
   const db = await getDatabase();

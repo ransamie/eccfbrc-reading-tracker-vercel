@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
-import { ChevronLeft, ChevronRight, CalendarDays, RefreshCw, LogOut, Trophy, Quote, Check, Search, BookOpen, Sparkles, CheckCheck, BarChart3, Users, Settings, FileText, X, Activity, FileDown, Archive, FolderArchive, Layers, PlusCircle, AlertTriangle, Sliders, Save, UserPlus, KeyRound, ShieldCheck, UploadCloud, AlertCircle, Trash2, Power, Lock, Unlock, MessageSquare, FileSpreadsheet, Clock, History, Play, ArrowLeft, Menu } from "lucide-react";
+import { ChevronLeft, ChevronRight, CalendarDays, RefreshCw, LogOut, Trophy, Quote, Check, Search, BookOpen, Sparkles, CheckCheck, BarChart3, Users, UserCheck, Settings, FileText, X, Activity, FileDown, Archive, FolderArchive, Layers, PlusCircle, AlertTriangle, Sliders, Save, UserPlus, KeyRound, ShieldCheck, UploadCloud, AlertCircle, Trash2, Power, Lock, Unlock, MessageSquare, FileSpreadsheet, Clock, History, Play, ArrowLeft, Menu } from "lucide-react";
 import InstallPwaButton from "./InstallPwaButton";
 import NewRoundWizard from "./NewRoundWizard";
 import AdminTutorialModal from "./AdminTutorialModal";
 import AdminTourSpotlight from "./AdminTourSpotlight";
 import LeaderWhatsAppModal from "./LeaderWhatsAppModal";
+import MembersManager from "./MembersManager";
 import { HelpCircle } from "lucide-react";
 import { generateGeneralPdfReport, generateTeamPdfReport, generateLeadersPdfReport } from "@/lib/pdfReportGenerator";
 import { toTitleCase } from "@/lib/teamUtils";
@@ -1004,6 +1005,15 @@ export default function AdminDashboard({ onLogout }) {
           <Users size={15} /> <span>Roster</span>
         </button>
         <button 
+          className={`tracker-tab-pill ${activeTab === 'members' ? 'active' : ''}`} 
+          onClick={(e) => {
+            setActiveTab('members');
+            e.currentTarget.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          }}
+        >
+          <UserCheck size={15} /> <span>Members</span>
+        </button>
+        <button 
           className={`tracker-tab-pill ${activeTab === 'settings' ? 'active' : ''}`} 
           onClick={(e) => {
             setActiveTab('settings');
@@ -1502,6 +1512,12 @@ export default function AdminDashboard({ onLogout }) {
             })}
           </div>
           <button onClick={handleSaveAdminRoster} disabled={saving} style={{ marginTop: '1rem', backgroundColor: 'var(--accent)', color: '#ffffff', border: 'none', fontWeight: 'bold', padding: '0.75rem', borderRadius: '0.5rem', boxShadow: '0 4px 6px rgba(0,0,0,0.2)', fontSize: '1rem', cursor: saving ? 'not-allowed' : 'pointer', opacity: saving ? 0.7 : 1, transition: 'all 0.2s ease', width: '100%' }}>{saving ? 'Saving...' : '💾 Save Roster Updates'}</button>
+        </div>
+      )}
+
+      {activeTab === 'members' && (
+        <div className="card" data-tour="admin-members-controls">
+          <MembersManager editionKey={selectedEdition} onChanged={() => loadData()} />
         </div>
       )}
 
