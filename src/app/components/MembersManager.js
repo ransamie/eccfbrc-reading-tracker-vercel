@@ -12,7 +12,6 @@ import {
   Search,
   Trash2,
   UserCheck,
-  UserPlus,
   Users,
   X,
 } from "lucide-react";
@@ -87,7 +86,7 @@ export default function MembersManager({ editionKey = "", onChanged }) {
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkTeam, setBulkTeam] = useState("");
   const [bulkStatus, setBulkStatus] = useState("");
-  const [modal, setModal] = useState(null); // { mode: "add" } | { mode: "edit", member }
+  const [modal, setModal] = useState(null); // { member } currently being edited
 
   const load = useCallback(async ({ silent = false, keepSelection = false } = {}) => {
     if (!silent) setLoading(true);
@@ -336,19 +335,13 @@ export default function MembersManager({ editionKey = "", onChanged }) {
   }
 
   async function saveModal(payload) {
-    if (modal?.mode === "edit" && modal.member) {
-      const json = await apiAction("update", { ref: refOf(modal.member), patch: payload });
-      setToast({ type: "success", message: `${json.member?.name || payload.name} updated.` });
-    } else {
-      const json = await apiAction("add", payload);
-      setToast({ type: "success", message: json.message || `${payload.name} added.` });
-    }
+    if (!modal?.member) return;
+    const json = await apiAction("update", { ref: refOf(modal.member), patch: payload });
+    setToast({ type: "success", message: `${json.member?.name || payload.name} updated.` });
     setModal(null);
     await load({ silent: true });
     onChanged?.();
   }
-
-  const canEdit = !bulkBusy && !rowBusy;
 
   return (
     <div className={styles.wrap}>
@@ -371,14 +364,6 @@ export default function MembersManager({ editionKey = "", onChanged }) {
             disabled={loading || Boolean(rowBusy) || bulkBusy}
           >
             <RefreshCw size={14} className={loading ? styles.spin : ""} /> Refresh
-          </button>
-          <button
-            type="button"
-            className={`${styles.btn} ${styles.btnPrimary}`}
-            onClick={() => setModal({ mode: "add" })}
-            disabled={Boolean(rowBusy) || bulkBusy}
-          >
-            <UserPlus size={14} /> Add Member
           </button>
         </div>
       </div>
@@ -696,7 +681,7 @@ export default function MembersManager({ editionKey = "", onChanged }) {
                           className={styles.iconBtn}
                           title="Edit member"
                           disabled={busy || bulkBusy}
-                          onClick={() => setModal({ mode: "edit", member })}
+                          onClick={() => setModal({ member })}
                           aria-label={`Edit ${member.name}`}
                         >
                           <Pencil size={14} />
@@ -722,13 +707,13 @@ export default function MembersManager({ editionKey = "", onChanged }) {
       )}
 
       <p className={styles.footNote}>
-        Team changes made here also update matching registration rows (matched by phone number).
-        Team leaders and assistants are managed from the Roster tab. Archived editions are editable.
+        New members are added through the public registration link. Team changes made here also
+        update matching registration rows (matched by phone number). Team leaders and assistants
+        are managed from the Roster tab. Archived editions are editable.
       </p>
 
       {modal && (
         <MemberModal
-          mode={modal.mode}
           member={modal.member || null}
           teamOptions={teamOptions}
           teamCounts={teamCounts}
@@ -788,7 +773,6 @@ function StatCell({ label, value, icon: Icon, tone }) {
 }
 
 function MemberModal({
-  mode,
   member,
   teamOptions,
   teamCounts,
@@ -798,10 +782,9 @@ function MemberModal({
   onClose,
   onSave,
 }) {
-  const isEdit = mode === "edit";
   const [name, setName] = useState(member?.name || "");
   const [phone, setPhone] = useState(member?.phone || "");
-  const [team, setTeam] = useState(member ? member.team || "" : "auto");
+  const [team, setTeam] = useState(member?.team || "");
   const [status, setStatus] = useState(member?.status || "Active");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -819,17 +802,6 @@ function MemberModal({
     );
   }, [cleanPhone, members, member]);
 
-  const autoTeam = useMemo(() => {
-    if (!teamOptions.length) return "";
-    const sorted = [...teamOptions].sort((a, b) => {
-      const diff =
-        (teamCounts.get(normalizeTeamName(a)) || 0) - (teamCounts.get(normalizeTeamName(b)) || 0);
-      if (diff !== 0) return diff;
-      return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
-    });
-    return sorted[0];
-  }, [teamOptions, teamCounts]);
-
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === "Escape" && !submitting) onClose();
@@ -838,7 +810,7 @@ function MemberModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose, submitting]);
 
-  const teamSelectValue = team === "auto" ? "auto" : teamOptions.find((t) => normalizeTeamName(t) === normalizeTeamName(team)) || team;
+  const teamSelectValue = teamOptions.find((t) => normalizeTeamName(t) === normalizeTeamName(team)) || team;
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -856,17 +828,11 @@ function MemberModal({
       setError(`This phone number is already registered under ${duplicate.name} (${duplicate.team || "Unassigned"}).`);
       return;
     }
-    if (!isEdit && !team) {
-      setError("Please choose a team.");
-      return;
-    }
 
-    const payload = isEdit
-      ? { name: cleanName, phone: cleanPhone, status }
-      : { name: cleanName, phone: cleanPhone, team: team === "auto" ? "auto" : team };
+    const payload = { name: cleanName, phone: cleanPhone, status };
     // Only send team when it actually changed so editing an unassigned member's
     // name doesn't force them onto a team.
-    if (isEdit && team && team !== (member?.team || "")) {
+    if (team && team !== (member?.team || "")) {
       payload.team = team;
     }
 
@@ -893,20 +859,18 @@ function MemberModal({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={isEdit ? "Edit member" : "Add member"}
+        aria-label="Edit member"
       >
         <div className="modal-header-responsive">
           <div className="modal-header-top-row">
             <div className="modal-header-title-wrap">
               <div className="modal-header-icon-box" style={{ background: "rgba(37, 99, 235, 0.15)" }}>
-                {isEdit ? <Pencil size={19} color="#60A5FA" /> : <UserPlus size={19} color="#60A5FA" />}
+                <Pencil size={19} color="#60A5FA" />
               </div>
               <div>
-                <h3 className="modal-header-title">{isEdit ? "Edit Member" : "Add Member"}</h3>
+                <h3 className="modal-header-title">Edit Member</h3>
                 <p className="modal-header-subtitle">
-                  {isEdit
-                    ? "Update details, move teams, or change membership status."
-                    : "Add a participant to the active reading roster."}
+                  Update details, move teams, or change membership status.
                 </p>
               </div>
             </div>
@@ -980,12 +944,7 @@ function MemberModal({
                   value={teamSelectValue}
                   onChange={(e) => setTeam(e.target.value)}
                 >
-                  {!isEdit && (
-                    <option value="auto">
-                      Auto-assign (fewest members{autoTeam ? ` → ${formatTeamName(autoTeam)}` : ""})
-                    </option>
-                  )}
-                  {isEdit && !team && teamOptions.length > 0 && (
+                  {!team && teamOptions.length > 0 && (
                     <option value="">Unassigned — choose a team</option>
                   )}
                   {teamOptions.map((t) => {
@@ -997,27 +956,25 @@ function MemberModal({
                     );
                   })}
                 </select>
-                {isEdit && !teamOptions.length && <span className={styles.hint}>No teams available.</span>}
+                {!teamOptions.length && <span className={styles.hint}>No teams available.</span>}
               </label>
 
-              {isEdit && (
-                <label className={styles.field}>
-                  <span className={styles.fieldLabel}>Status</span>
-                  <select
-                    className={styles.input}
-                    value={status}
-                    onChange={(e) => setStatus(e.target.value)}
-                  >
-                    {statusOptions.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )}
+              <label className={styles.field}>
+                <span className={styles.fieldLabel}>Status</span>
+                <select
+                  className={styles.input}
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value)}
+                >
+                  {statusOptions.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
 
-              {totalDays > 0 && isEdit && (
+              {totalDays > 0 && (
                 <p className={styles.modalNote}>
                   Reading progress is tracked automatically from daily check-ins
                   ({member?.daysRead || 0} of {totalDays} days so far).
@@ -1041,7 +998,7 @@ function MemberModal({
               disabled={submitting}
             >
               {submitting ? <Loader2 size={14} className={styles.spin} /> : null}
-              {isEdit ? "Save changes" : "Add member"}
+              Save changes
             </button>
           </div>
         </form>
